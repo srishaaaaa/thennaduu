@@ -1,0 +1,25 @@
+{
+  "name": "Bhuvana Bridal and Covering - POS",
+  "short_name": "Bhuvana Bridal and Covering",
+  "description": "Bhuvana Bridal and Covering Point of Sale, Billing & Store Management",
+  "start_url": "/pos",
+  "display": "standalone",
+  "background_color": "#FFF7EE",
+  "theme_color": "#A4164E",
+  "orientation": "any",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
