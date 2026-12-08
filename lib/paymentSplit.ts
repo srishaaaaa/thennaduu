@@ -5,7 +5,7 @@
 //
 // Rules
 //  - A completed bill's amount goes to its payment method. A split bill is divided
-//    between Cash and QR Payment.
+//    between its two methods.
 //  - A bill paid in stages (deposit, then balance) counts each stage by its method.
 //  - A credit bill only counts as money received once it is PAID.
 //  - An advance order's deposit counts as money received while the order is
@@ -87,6 +87,7 @@ export function allocatePayment(order: any, amount?: number): PaymentParts {
     order?.deposit_payment_mode || order?.payment_mode || order?.payment_method || order?.paymentMode || 'CASH',
   );
   const settleMode = up(order?.settle_mode || meta.settle?.mode);
+  const billPair = order?.split_methods || meta.splitMethods;
 
   const parts: MethodAmounts = {};
 
@@ -95,19 +96,19 @@ export function allocatePayment(order: any, amount?: number): PaymentParts {
     const stc = n(order?.settle_cash) || meta.settle?.cash || 0;
     const stq = n(order?.settle_gpay) || meta.settle?.gpay || 0;
     const settled = Math.min(total, n(order?.settle_amount) || meta.settle?.amount || stc + stq);
-    addStage(parts, settleMode, settled, stc, stq);
+    addStage(parts, settleMode, settled, stc, stq, order?.settle_methods || meta.settle?.methods);
 
     const earlier = r2(total - settled);
     if (earlier > 0) {
       const advMode = up(order?.advance_mode) || meta.advanceMode;
       if (advMode) {
-        addStage(parts, advMode, earlier, n(order?.advance_cash) || meta.advanceCash, n(order?.advance_gpay) || meta.advanceGpay);
+        addStage(parts, advMode, earlier, n(order?.advance_cash) || meta.advanceCash, n(order?.advance_gpay) || meta.advanceGpay, order?.advance_methods || meta.advanceMethods);
       } else {
-        addStage(parts, billMode, earlier, splitCash, splitQr);
+        addStage(parts, billMode, earlier, splitCash, splitQr, billPair);
       }
     }
   } else if (billMode === 'SPLIT' || splitCash + splitQr > 0) {
-    addStage(parts, 'SPLIT', total, splitCash, splitQr);
+    addStage(parts, 'SPLIT', total, splitCash, splitQr, billPair);
   } else {
     addStage(parts, billMode, total);
   }

@@ -3,7 +3,7 @@
 // The one list of payment methods used by billing, advances, credit settlement,
 // expenses, receipts, analytics and exports. Add or rename a method here.
 //
-// SPLIT (Cash + QR Payment) and CREDIT (pay later) are billing options on top of
+// SPLIT (any two of these) and CREDIT (pay later) are billing options on top of
 // these, not payment methods of their own.
 
 export const PAYMENT_METHODS = [
@@ -37,26 +37,52 @@ export function normalizeMode(value: unknown): PaymentMode {
 
 export function methodLabel(value: unknown): string {
   const code = normalizeMode(value);
-  if (code === 'SPLIT') return 'Split (Cash + QR Payment)';
-  if (code === 'CREDIT') return 'Pay Later';
+  if (code === 'SPLIT') return 'Split';
+  if (code === 'CREDIT') return 'Credit';
   return PAYMENT_METHODS.find((m) => m.code === code)?.label ?? String(value);
+}
+
+/** The two methods of a split payment, in the order their amounts are saved. */
+export type SplitPair = [MethodCode, MethodCode];
+export const DEFAULT_SPLIT: SplitPair = ['CASH', 'QR'];
+
+/** Saved value -> pair; bills saved without one were Cash + QR. */
+export function readPair(value: unknown): SplitPair {
+  if (Array.isArray(value) && value.length === 2) {
+    const [a, b] = value.map((v) => normalizeMode(v) as MethodCode);
+    if (METHOD_CODES.includes(a) && METHOD_CODES.includes(b)) return [a, b];
+  }
+  return DEFAULT_SPLIT;
+}
+
+export function splitLabel(pair: unknown): string {
+  const [a, b] = readPair(pair);
+  return `Split (${methodLabel(a)} + ${methodLabel(b)})`;
 }
 
 export type MethodAmounts = Partial<Record<MethodCode, number>>;
 
 /**
  * Add one payment (a bill, a deposit or a settlement) to `into`.
- * A split payment is divided into its cash and QR parts.
+ * A split payment is divided between its two methods: `first` and `second` are their amounts.
  */
-export function addStage(into: MethodAmounts, mode: unknown, amount: number, cash = 0, qr = 0): MethodAmounts {
+export function addStage(
+  into: MethodAmounts,
+  mode: unknown,
+  amount: number,
+  first = 0,
+  second = 0,
+  pair?: unknown,
+): MethodAmounts {
   const add = (code: MethodCode, v: number) => {
     if (v > 0) into[code] = Math.round(((into[code] || 0) + v) * 100) / 100;
   };
   const code = normalizeMode(mode);
   if (code === 'SPLIT') {
-    add('CASH', cash);
-    add('QR', qr);
-    add('CASH', amount - cash - qr); // anything unaccounted for
+    const [a, b] = readPair(pair);
+    add(a, first);
+    add(b, second);
+    add(a, amount - first - second); // anything unaccounted for
   } else if (code === 'CREDIT') {
     add('CASH', amount);
   } else {

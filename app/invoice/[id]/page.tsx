@@ -4,7 +4,7 @@ import Link from "next/link";
 import { InvoiceActions } from "./InvoiceActions";
 import { getOrderTotals, numberToWords } from "@/lib/orderTotals";
 import PrintableReceipt from "@/app/components/PrintableReceipt";
-import { methodLabel } from "@/lib/paymentMethods";
+import { methodLabel, splitLabel } from "@/lib/paymentMethods";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +85,7 @@ export default async function InvoicePage({
       ? itemsSubtotal - discountNum - gstAmountNum
       : itemsSubtotal - discountNum;
 
-  const paymentLabel = methodLabel(order.payment_mode);
+  const paymentLabel = order.payment_mode === "SPLIT" ? splitLabel((order as any).split_methods) : methodLabel(order.payment_mode);
 
   const halfGstRate = order.gst_percentage ? order.gst_percentage / 2 : 9;
   const halfGstAmount = gstAmountNum > 0 ? gstAmountNum / 2 : 0;

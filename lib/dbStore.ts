@@ -1,6 +1,6 @@
 import { metaToOrderFields, buildSplitDetails, estimateGstPercent } from './orderMeta';
 import { sql } from './db';
-import { normalizeMode, type SettleMode } from './paymentMethods';
+import { normalizeMode, readPair, DEFAULT_SPLIT, type SettleMode, type SplitPair } from './paymentMethods';
 import { BROCHURE_CATALOGUE_ITEMS, OFFICIAL_COURSE_CATEGORIES, catalogItemToProduct } from './courses';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { calculateOrderTotals } from './orderTotals';
@@ -1344,6 +1344,8 @@ export const dbStore = {
     cashReceived: number;
     splitCash?: number;
     splitGpay?: number;
+    splitMethods?: SplitPair;
+    advanceMethods?: SplitPair;
     paymentMode: PaymentMode;
     couponCode?: string | null;
     manualDiscountAmount?: number;
@@ -1353,7 +1355,7 @@ export const dbStore = {
     advanceMode?: string;
     advanceCash?: number;
     advanceGpay?: number;
-    settlePayment?: { mode: SettleMode; cash: number; gpay: number; amount: number; at?: string };
+    settlePayment?: { mode: SettleMode; cash: number; gpay: number; amount: number; at?: string; methods?: SplitPair };
     upiVia?: string | null;
     remarks?: string | null;
     referenceNumber?: string | null;
@@ -1425,6 +1427,8 @@ export const dbStore = {
             advanceMode: payload.advanceMode,
             advanceCash: payload.advanceCash,
             advanceGpay: payload.advanceGpay,
+            splitMethods: payload.paymentMode === 'SPLIT' ? readPair(payload.splitMethods) : undefined,
+            advanceMethods: payload.advanceMethods,
             settle: payload.settlePayment,
             upiVia: payload.paymentMode === 'QR' || (payload.paymentMode === 'SPLIT' && Number(payload.splitGpay) > 0)
               ? payload.upiVia || undefined
@@ -2228,6 +2232,7 @@ export const dbStore = {
     taxMode?: 'exclusive' | 'inclusive';
     depositSplitCash?: number;
     depositSplitGpay?: number;
+    depositSplitMethods?: SplitPair;
     deliveryFee?: number;
     items: {
       product_id: string | null;
@@ -2302,6 +2307,7 @@ export const dbStore = {
             split_details: buildSplitDetails({
               cash: payload.depositPaymentMode === 'SPLIT' ? Number(payload.depositSplitCash) || 0 : undefined,
               gpay: payload.depositPaymentMode === 'SPLIT' ? Number(payload.depositSplitGpay) || 0 : undefined,
+              splitMethods: payload.depositPaymentMode === 'SPLIT' ? readPair(payload.depositSplitMethods) : undefined,
               gstPercentage: isGst ? Number(payload.gstPercentage) || 0 : 0,
               manualDiscount: payload.manualDiscountAmount !== undefined ? Number(payload.manualDiscountAmount) || 0 : Number(payload.discountAmount) || 0,
               couponDiscount: Number(payload.couponDiscountAmount) || 0,
@@ -2565,6 +2571,7 @@ export const dbStore = {
     couponCode?: string | null;
     splitCash?: number;
     splitGpay?: number;
+    splitMethods?: SplitPair;
   }): Promise<{ orderId: string }> {
     // Idempotency check: if an order with this reference number or invoiceId already exists, do not duplicate
     if (isSupabaseConfigured) {
@@ -2629,15 +2636,21 @@ export const dbStore = {
     const overallCash = Math.round((depCash + balCash) * 100) / 100;
     const overallGpay = Math.round((depGpay + balGpay) * 100) / 100;
     // One method for the final bill. The per-stage methods are kept in split_details.
-    const cashOrQr = (m: string) => m === 'CASH' || m === 'QR' || m === 'SPLIT';
+    const depPair = readPair((advance as any).split_methods);
+    const balPair = readPair(payload.splitMethods);
     const overallMode: PaymentMode =
       balanceNow <= 0 || depMode === balMode
         ? depMode
         : depPaid <= 0
           ? balMode
-          : cashOrQr(depMode) && cashOrQr(balMode)
+          : (depMode === 'CASH' && balMode === 'QR') || (depMode === 'QR' && balMode === 'CASH')
             ? 'SPLIT'
             : balMode;
+    // Amounts and methods shown for a final bill that is itself a split
+    let split: { first: number; second: number; pair: SplitPair } = { first: overallCash, second: overallGpay, pair: DEFAULT_SPLIT };
+    if (depMode === 'SPLIT' && balMode === 'SPLIT' && depPair.join() === balPair.join()) split.pair = depPair;
+    else if (balMode === 'SPLIT') split = { first: balCash, second: balGpay, pair: balPair };
+    else if (depMode === 'SPLIT') split = { first: depCash, second: depGpay, pair: depPair };
 
     const { orderId } = await this.submitOrder({
       orderId: payload.invoiceId,
@@ -2657,8 +2670,10 @@ export const dbStore = {
       grandTotal: orderTotals.total,
       cashReceived: orderTotals.total,
       paymentMode: overallMode,
-      splitCash: overallMode === 'SPLIT' ? overallCash : 0,
-      splitGpay: overallMode === 'SPLIT' ? overallGpay : 0,
+      splitCash: overallMode === 'SPLIT' ? split.first : 0,
+      splitGpay: overallMode === 'SPLIT' ? split.second : 0,
+      splitMethods: split.pair,
+      advanceMethods: depMode === 'SPLIT' ? depPair : undefined,
       manualDiscountAmount: orderTotals.manualDiscount,
       couponDiscountAmount: orderTotals.couponDiscount,
       couponCode: payload.couponCode || (advance as any).coupon_code || null,
@@ -2673,6 +2688,7 @@ export const dbStore = {
         gpay: balGpay,
         amount: balanceNow,
         at: payload.billDate,
+        methods: balMode === 'SPLIT' ? balPair : undefined,
       },
       referenceNumber: payload.advanceOrderId,
       remarks: `Advance order hold completed: #${payload.advanceOrderId}`,
@@ -2694,7 +2710,7 @@ export const dbStore = {
               credit_paid_at: payload.billDate,
               split_details: buildSplitDetails({
                 existing: depRow.split_details,
-                settle: { mode: balMode, cash: balCash, gpay: balGpay, amount: balanceNow, at: payload.billDate },
+                settle: { mode: balMode, cash: balCash, gpay: balGpay, amount: balanceNow, at: payload.billDate, methods: balMode === 'SPLIT' ? balPair : undefined },
               }),
             })
             .eq('id', depRow.id);

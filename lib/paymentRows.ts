@@ -4,7 +4,7 @@
 // Order Details popup, so every screen shows the same split-up.
 
 import { getOrderTotals } from './orderTotals';
-import { addStage, methodLabel, normalizeMode, PAYMENT_METHODS, type MethodAmounts } from './paymentMethods';
+import { addStage, methodLabel, normalizeMode, readPair, splitLabel, PAYMENT_METHODS, type MethodAmounts } from './paymentMethods';
 
 export type PayRow = { label: string; value: string; strong?: boolean; tone?: 'good' | 'bad' };
 
@@ -44,6 +44,9 @@ export function buildPaymentRows(order: any): PayRow[] {
     (isAdvance ? o.deposit_payment_mode : "") || o.payment_mode || o.payment_method
   );
   const advMode: string = o.advance_mode ? normalizeMode(o.advance_mode) : "";
+  const billPair = o.split_methods;
+  const settlePair = o.settle_methods;
+  const advPair = o.advance_methods;
   const advCash = Number(o.advance_cash) || 0;
   const advGpay = Number(o.advance_gpay) || 0;
 
@@ -57,11 +60,12 @@ export function buildPaymentRows(order: any): PayRow[] {
   };
   const dueDateStr = fmtShort(o.credit_due_date || o.due_date);
   // "Paid Via" line plus the cash/GPay breakdown when it was a split
-  const viaRows = (mode: string, cash: number, gpay: number, label = "Paid Via:"): PayRow[] => {
-    const rows: PayRow[] = [{ label, value: methodLabel(mode) }];
+  const viaRows = (mode: string, first: number, second: number, label = "Paid Via:", pair?: unknown): PayRow[] => {
+    const rows: PayRow[] = [{ label, value: methodLabel(mode || "CASH") }];
     if (mode === "SPLIT") {
-      rows.push({ label: "  Cash:", value: money(cash) });
-      rows.push({ label: "  QR Payment:", value: money(gpay) });
+      const [a, b] = readPair(pair);
+      rows.push({ label: `  ${methodLabel(a)}:`, value: money(first) });
+      rows.push({ label: `  ${methodLabel(b)}:`, value: money(second) });
     }
     return rows;
   };
@@ -78,22 +82,22 @@ export function buildPaymentRows(order: any): PayRow[] {
     if (isSettled) {
       if (paidEarlier > 0) {
         payRows.push({ label: isCredit ? "Paid at Billing:" : "Advance Paid:", value: money(paidEarlier) });
-        if (isAdvance) payRows.push(...viaRows(billMode, billSplitCash, billSplitGpay, "Advance Paid Via:"));
+        if (isAdvance) payRows.push(...viaRows(billMode, billSplitCash, billSplitGpay, "Advance Paid Via:", billPair));
       }
       if (settleAmount > 0 || settleMode) {
         payRows.push({ label: `${isCredit ? "Credit" : "Balance"} Settled${o.credit_paid_at ? " (" + fmtShort(o.credit_paid_at) + ")" : ""}:`, value: money(settleAmount || totals.grandTotal - paidEarlier) });
-        payRows.push(...viaRows(settleMode || "CASH", settleCash, settleGpay, "Balance Paid Via:"));
+        payRows.push(...viaRows(settleMode || "CASH", settleCash, settleGpay, "Balance Paid Via:", settlePair));
       }
       payRows.push({ label: "Total Paid:", value: money(totals.grandTotal), strong: true });
       if (isAdvance) {
         const parts: MethodAmounts = {};
-        addStage(parts, billMode, paidEarlier, billSplitCash, billSplitGpay);
-        addStage(parts, settleMode || "CASH", settleAmount, settleCash, settleGpay);
+        addStage(parts, billMode, paidEarlier, billSplitCash, billSplitGpay, billPair);
+        addStage(parts, settleMode || "CASH", settleAmount, settleCash, settleGpay, settlePair);
         receivedRows(parts);
       }
     } else {
       payRows.push({ label: isCredit ? "Paid So Far:" : "Advance Paid:", value: money(totals.paid), strong: true });
-      if (isAdvance && totals.paid > 0) payRows.push(...viaRows(billMode, billSplitCash, billSplitGpay, "Advance Paid Via:"));
+      if (isAdvance && totals.paid > 0) payRows.push(...viaRows(billMode, billSplitCash, billSplitGpay, "Advance Paid Via:", billPair));
     }
     payRows.push({ label: "Balance Due:", value: money(totals.balance), strong: true, tone: totals.balance === 0 ? "good" : "bad" });
     if (!isSettled && dueDateStr) payRows.push({ label: "Due Date:", value: dueDateStr });
@@ -104,22 +108,23 @@ export function buildPaymentRows(order: any): PayRow[] {
     const nowPaid = settleAmount > 0 ? settleAmount : Math.max(0, totals.grandTotal - earlier);
     payRows.push({ label: "Bill Total:", value: money(totals.grandTotal) });
     payRows.push({ label: "Advance Paid Earlier:", value: money(earlier) });
-    if (advMode) payRows.push(...viaRows(advMode, advCash, advGpay, "Advance Paid Via:"));
+    if (advMode) payRows.push(...viaRows(advMode, advCash, advGpay, "Advance Paid Via:", advPair));
     payRows.push({ label: "Balance Paid Now:", value: money(nowPaid) });
-    payRows.push(...viaRows(settleMode || billMode, settleCash || billSplitCash, settleGpay || billSplitGpay, "Balance Paid Via:"));
+    payRows.push(...viaRows(settleMode || billMode, settleCash || billSplitCash, settleGpay || billSplitGpay, "Balance Paid Via:", settlePair || billPair));
     payRows.push({ label: "Total Paid:", value: money(totals.grandTotal), strong: true });
     {
       const parts: MethodAmounts = {};
-      addStage(parts, advMode, earlier, advCash, advGpay);
-      addStage(parts, settleMode || billMode, nowPaid, settleCash || billSplitCash, settleGpay || billSplitGpay);
+      addStage(parts, advMode, earlier, advCash, advGpay, advPair);
+      addStage(parts, settleMode || billMode, nowPaid, settleCash || billSplitCash, settleGpay || billSplitGpay, settlePair || billPair);
       receivedRows(parts);
     }
     payRows.push({ label: "Balance Due:", value: money(0), strong: true, tone: "good" });
   } else {
     payRows.push({ label: "Paid Via:", value: methodLabel(billMode) });
     if (billMode === "SPLIT") {
-      payRows.push({ label: "  Cash:", value: money(billSplitCash) });
-      payRows.push({ label: "  QR Payment:", value: money(billSplitGpay) });
+      const [a, b] = readPair(billPair);
+      payRows.push({ label: `  ${methodLabel(a)}:`, value: money(billSplitCash) });
+      payRows.push({ label: `  ${methodLabel(b)}:`, value: money(billSplitGpay) });
     }
     payRows.push({ label: "Amount Paid:", value: money(totals.grandTotal), strong: true });
     payRows.push({ label: "Balance Due:", value: money(0), strong: true, tone: "good" });
@@ -158,11 +163,20 @@ function ctxOf(order: any) {
 export function paymentModeLabel(order: any): string {
   if (!order) return methodLabel('CASH');
   const c = ctxOf(order);
-  if (c.isCredit) return c.isSettled && c.settleMode ? `CREDIT · PAID BY ${methodLabel(c.settleMode)}` : 'CREDIT';
-  const join = (a: string, b: string) => (a && b && a !== b ? `${methodLabel(a)} + ${methodLabel(b)}` : methodLabel(a || b));
-  if (c.hadAdvance) return join(c.advMode || c.baseMode, c.settleMode || c.baseMode);
-  if (c.isAdvance && c.isSettled && c.settleMode) return join(c.baseMode, c.settleMode);
-  return methodLabel(c.baseMode);
+  // a split is named with its two methods
+  const name = (mode: string, pair: unknown) => (mode === 'SPLIT' ? splitLabel(pair) : methodLabel(mode));
+  const settlePair = order.settle_methods || order.split_methods;
+  if (c.isCredit) return c.isSettled && c.settleMode ? `CREDIT · PAID BY ${name(c.settleMode, settlePair)}` : 'CREDIT';
+  const join = (a: string, b: string) => (a === b ? a : `${a} + ${b}`);
+  if (c.hadAdvance) {
+    return join(
+      name(c.advMode || c.baseMode, order.advance_methods || order.split_methods),
+      name(c.settleMode || c.baseMode, settlePair),
+    );
+  }
+  const base = name(c.baseMode, order.split_methods);
+  if (c.isAdvance && c.isSettled && c.settleMode) return join(base, name(c.settleMode, order.settle_methods));
+  return base;
 }
 
 /** Short lines for list cards: how the deposit and (when paid) the balance were paid. */
@@ -170,7 +184,11 @@ export function advancePaymentSummary(order: any): string[] {
   if (!order) return [];
   const c = ctxOf(order);
   const money = (n: number) => `RM${Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-  const name = (m: string) => (m === 'SPLIT' ? 'Split' : methodLabel(m));
+  const name = (m: string) => methodLabel(m);
+  const parts = (pair: unknown, first: number, second: number) => {
+    const [a, b] = readPair(pair);
+    return ` (${methodLabel(a)} ${money(first)} + ${methodLabel(b)} ${money(second)})`;
+  };
   const lines: string[] = [];
 
   const depMode = c.hadAdvance ? c.advMode || c.baseMode : c.baseMode;
@@ -180,13 +198,13 @@ export function advancePaymentSummary(order: any): string[] {
   if (c.isAdvance || c.hadAdvance) {
     if (!c.isSettled || c.hadAdvance || c.settleMode) {
       let t = `Deposit ${money(c.isSettled && !c.hadAdvance && c.settleMode ? c.totals.grandTotal - (Number(order.settle_amount) || 0) : depPaid)} via ${name(depMode)}`;
-      if (depMode === 'SPLIT') t += ` (Cash ${money(depCash)} + QR ${money(depGpay)})`;
+      if (depMode === 'SPLIT') t += parts(c.hadAdvance ? order.advance_methods : order.split_methods, depCash, depGpay);
       lines.push(t);
     }
     const sm = c.settleMode;
     if (sm) {
       let t = `Balance ${money(Number(order.settle_amount) || 0)} via ${name(sm)}`;
-      if (sm === 'SPLIT') t += ` (Cash ${money(Number(order.settle_cash) || 0)} + QR ${money(Number(order.settle_gpay) || 0)})`;
+      if (sm === 'SPLIT') t += parts(order.settle_methods, Number(order.settle_cash) || 0, Number(order.settle_gpay) || 0);
       lines.push(t);
     }
   }

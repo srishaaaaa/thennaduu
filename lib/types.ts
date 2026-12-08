@@ -72,7 +72,7 @@ export type OrderRow = {
   grand_total: number; // = subtotal - discount + delivery
   cash_received: number; // total amount tendered (cash for CASH, gpay amount for GPAY, cash+gpay for SPLIT)
   split_cash: number; // cash portion when payment_mode = SPLIT
-  split_gpay: number; // gpay portion when payment_mode = SPLIT
+  split_gpay: number; // second method's portion when payment_mode = SPLIT (methods in split_details)
   payment_mode: PaymentMode;
   bill_date: string;
   created_at: string;

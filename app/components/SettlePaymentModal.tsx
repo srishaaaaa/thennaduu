@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type { SettlementPayment } from "@/lib/completeOrder";
 import { getOrderTotals } from "@/lib/orderTotals";
-import { METHOD_CODES, methodLabel, type SettleMode } from "@/lib/paymentMethods";
+import { METHOD_CODES, methodLabel, DEFAULT_SPLIT, type SettleMode, type SplitPair } from "@/lib/paymentMethods";
+import SplitMethodPicker from "./SplitMethodPicker";
 
 interface Props {
   open: boolean;
@@ -24,12 +25,14 @@ const money = (n: number) => `RM${inr(n)}`;
 
 export default function SettlePaymentModal({ open, title, balance, order, busy, onConfirm, onClose }: Props) {
   const [mode, setMode] = useState<SettleMode>("CASH");
+  const [pair, setPair] = useState<SplitPair>(DEFAULT_SPLIT);
   const [cash, setCash] = useState("");
   const [gpay, setGpay] = useState("");
 
   useEffect(() => {
     if (open) {
       setMode("CASH");
+      setPair(DEFAULT_SPLIT);
       setCash("");
       setGpay("");
     }
@@ -143,9 +146,10 @@ export default function SettlePaymentModal({ open, title, balance, order, busy, 
 
           {mode === "SPLIT" && (
             <div className="space-y-2">
+              <SplitMethodPicker value={pair} onChange={setPair} />
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[10px] font-bold uppercase text-gray-500">
-                  Cash RM
+                  {methodLabel(pair[0])} RM
                   <input
                     type="number"
                     min="0"
@@ -159,7 +163,7 @@ export default function SettlePaymentModal({ open, title, balance, order, busy, 
                   />
                 </label>
                 <label className="text-[10px] font-bold uppercase text-gray-500">
-                  QR Payment RM
+                  {methodLabel(pair[1])} RM
                   <input
                     type="number"
                     min="0"
@@ -185,7 +189,7 @@ export default function SettlePaymentModal({ open, title, balance, order, busy, 
             </button>
             <button
               disabled={!splitOk || busy}
-              onClick={() => onConfirm({ mode, cash: cashN, gpay: gpayN })}
+              onClick={() => onConfirm({ mode, cash: cashN, gpay: gpayN, methods: pair })}
               className="bg-brand hover:bg-brand-dark text-white py-2.5 px-3 rounded-lg font-bold text-[10px] uppercase tracking-wider disabled:opacity-40 cursor-pointer"
             >
               {busy ? "Saving…" : "Confirm Payment"}

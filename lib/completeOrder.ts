@@ -3,11 +3,14 @@ import { STATUS } from './orderStatus';
 import { getOrderTotals } from './orderTotals';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildSplitDetails, type SettleMode } from './orderMeta';
+import type { SplitPair } from './paymentMethods';
 
 export interface SettlementPayment {
   mode: SettleMode;
+  /** SPLIT only: amount paid by the first and second method */
   cash?: number;
   gpay?: number;
+  methods?: SplitPair;
 }
 
 export async function completeOrder(
@@ -55,7 +58,7 @@ export async function completeOrder(
   const nowIso = new Date().toISOString();
   const splitDetails = buildSplitDetails({
     existing: fullRow.split_details,
-    settle: { mode, cash: settleCash, gpay: settleGpay, amount: balanceNow, at: nowIso },
+    settle: { mode, cash: settleCash, gpay: settleGpay, amount: balanceNow, at: nowIso, methods: mode === 'SPLIT' ? payment?.methods : undefined },
   });
 
   let officialInvoiceNo = fullRow.invoice_no || fullRow.invoiceNo || invoiceNo;

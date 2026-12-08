@@ -4,7 +4,8 @@ import StockAlertSettingsModal from "@/app/components/StockAlertSettingsModal";
 import { intlPhone, isValidPhone, localPhone, PHONE_MAX_DIGITS } from "@/lib/phone";
 import DateParts from "@/app/components/DateParts";
 import { summarizeCashflow, dedupeAdvance, allocatePayment } from "@/lib/paymentSplit";
-import { METHOD_CODES, PAYMENT_METHODS, methodLabel, normalizeMode, type PaymentMode, type SettleMode } from "@/lib/paymentMethods";
+import { METHOD_CODES, PAYMENT_METHODS, methodLabel, normalizeMode, readPair, splitLabel, DEFAULT_SPLIT, type PaymentMode, type SettleMode, type SplitPair } from "@/lib/paymentMethods";
+import SplitMethodPicker from "@/app/components/SplitMethodPicker";
 import { buildPaymentRows, paymentModeLabel, advancePaymentSummary, upiViaOf } from "@/lib/paymentRows";
 import ExpenseCategoryManager, { type CategoryChanges } from "@/app/components/ExpenseCategoryManager";
 import { loadExpenseCategories, applyCategoryChanges as saveCategoryChanges, DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expenseCategories";
@@ -268,6 +269,9 @@ type CompletedOrder = {
   cashReceived: number;
   splitCash?: number;
   splitGpay?: number;
+  split_methods?: SplitPair | null;
+  settle_methods?: SplitPair | null;
+  advance_methods?: SplitPair | null;
   settle_cash?: number;
   settle_gpay?: number;
   advance_cash?: number;
@@ -577,6 +581,10 @@ export default function POSBilling() {
   // Split payment: cash + gpay portions (only used when paymentMode === "SPLIT")
   const [splitCash, setSplitCash] = useState<number>(0);
   const [splitGpay, setSplitGpay] = useState<number>(0);
+  // The two methods of a split: at the counter, on an advance deposit, on its balance
+  const [splitMethods, setSplitMethods] = useState<SplitPair>(DEFAULT_SPLIT);
+  const [advSplitMethods, setAdvSplitMethods] = useState<SplitPair>(DEFAULT_SPLIT);
+  const [recvSplitMethods, setRecvSplitMethods] = useState<SplitPair>(DEFAULT_SPLIT);
   const [applyGST, setApplyGST] = useState<boolean>(false);
   const [gstPercentage, setGstPercentage] = useState<number>(6);
   // Inclusive: SST is inside the price. Exclusive: SST is added on top. Saved with every bill.
@@ -895,6 +903,9 @@ export default function POSBilling() {
             cashReceived: Number(o.cash_received) || 0,
             splitCash: Number((o as { split_cash?: number }).split_cash) || 0,
             splitGpay: Number((o as { split_gpay?: number }).split_gpay) || 0,
+            split_methods: (o as any).split_methods ?? null,
+            settle_methods: (o as any).settle_methods ?? null,
+            advance_methods: (o as any).advance_methods ?? null,
             settle_cash: Number((o as any).settle_cash) || 0,
             settle_gpay: Number((o as any).settle_gpay) || 0,
             advance_cash: Number((o as any).advance_cash) || 0,
@@ -990,6 +1001,7 @@ export default function POSBilling() {
     taxMode?: string;
     splitCash?: number;
     splitGpay?: number;
+    splitMethods?: SplitPair;
     manualDiscount?: number;
     couponDiscount?: number;
     couponCode?: string | null;
@@ -1021,6 +1033,7 @@ export default function POSBilling() {
       deposit_payment_mode: r.paymentMode || "CASH",
       split_cash: r.splitCash || 0,
       split_gpay: r.splitGpay || 0,
+      split_methods: r.splitMethods,
       manualDiscount: r.manualDiscount,
       couponDiscount: r.couponDiscount,
       coupon_code: r.couponCode,
@@ -1823,6 +1836,7 @@ export default function POSBilling() {
     setAdvDeposit("");
     setAdvSplitCash("");
     setAdvSplitGpay("");
+    setAdvSplitMethods(DEFAULT_SPLIT);
     setAdvDeliveryDate("");
     setAdvNotes("");
     setAdvDepositPaymentMode(paymentMode);
@@ -1845,7 +1859,7 @@ export default function POSBilling() {
       const sc = Number(advSplitCash) || 0;
       const sg = Number(advSplitGpay) || 0;
       if (Math.abs(sc + sg - deposit) > 0.009) {
-        alert("Cash + QR Payment must add up to the deposit amount.");
+        alert("The two split amounts must add up to the deposit amount.");
         return;
       }
     }
@@ -1885,6 +1899,7 @@ export default function POSBilling() {
         taxMode,
         depositSplitCash: advDepositPaymentMode === "SPLIT" ? Number(advSplitCash) || 0 : 0,
         depositSplitGpay: advDepositPaymentMode === "SPLIT" ? Number(advSplitGpay) || 0 : 0,
+        depositSplitMethods: advSplitMethods,
         deliveryFee: Number(deliveryFee) || 0,
         items: items.map((i) => ({
           product_id: i.product_id || null,
@@ -1954,6 +1969,7 @@ export default function POSBilling() {
         taxMode,
         splitCash: advDepositPaymentMode === "SPLIT" ? Number(advSplitCash) || 0 : 0,
         splitGpay: advDepositPaymentMode === "SPLIT" ? Number(advSplitGpay) || 0 : 0,
+        splitMethods: advSplitMethods,
         manualDiscount,
         couponDiscount,
         couponCode: appliedCoupon?.code || null,
@@ -1973,6 +1989,7 @@ export default function POSBilling() {
     setReceivePaymentMode("CASH");
     setRecvSplitCash("");
     setRecvSplitGpay("");
+    setRecvSplitMethods(DEFAULT_SPLIT);
     setReceiveDiscountValue(0);
     setReceiveDiscountType("fixed");
     const advTotals = getOrderTotals(adv);
@@ -2009,7 +2026,7 @@ export default function POSBilling() {
       const recvCash = receivePaymentMode === "SPLIT" ? Number(recvSplitCash) || 0 : receivePaymentMode === "CASH" ? finalAmountPaidNow : 0;
       const recvGpay = receivePaymentMode === "SPLIT" ? Number(recvSplitGpay) || 0 : receivePaymentMode === "CASH" ? 0 : finalAmountPaidNow;
       if (receivePaymentMode === "SPLIT" && Math.abs(recvCash + recvGpay - finalAmountPaidNow) > 0.009) {
-        alert("Cash + QR Payment must add up to the balance due.");
+        alert("The two split amounts must add up to the balance due.");
         setIsFinalizing(false);
         return;
       }
@@ -2042,6 +2059,7 @@ export default function POSBilling() {
         paymentMode: receivePaymentMode,
         splitCash: recvCash,
         splitGpay: recvGpay,
+        splitMethods: recvSplitMethods,
         billDate: nowIso,
       });
       if (finalizeResult?.error) throw new Error(finalizeResult.error);
@@ -2085,6 +2103,9 @@ export default function POSBilling() {
         settle_mode: receivePaymentMode,
         settle_cash: recvCash,
         settle_gpay: recvGpay,
+        settle_methods: recvSplitMethods,
+        split_methods: recvSplitMethods,
+        advance_methods: (selectedAdvance as any).split_methods,
         advance_mode: depMode,
         advance_cash: depMode === "SPLIT" ? Number((selectedAdvance as any).split_cash) || 0 : depMode === "CASH" ? advancePaidEarlier : 0,
         advance_gpay: depMode === "SPLIT" ? Number((selectedAdvance as any).split_gpay) || 0 : depMode === "CASH" ? 0 : advancePaidEarlier,
@@ -2303,6 +2324,7 @@ export default function POSBilling() {
         cashReceived: receivedAmount,
         splitCash: splitCashVal,
         splitGpay: splitGpayVal,
+        splitMethods,
         paymentMode: paymentMode,
         creditDueDate: paymentMode === "CREDIT" ? (creditDueDate || null) : null,
         upiVia: paymentMode === "QR" ? upiVia : null,
@@ -2347,6 +2369,7 @@ export default function POSBilling() {
         tax_mode: taxMode,
         split_cash: splitCashVal,
         split_gpay: splitGpayVal,
+        split_methods: splitMethods,
         discountType: discountType === "percent" ? "PERCENT" : "FIXED",
         discountValue: discountValue ? Number(discountValue) : undefined,
         gstPercentage: applyGST ? Number(gstPercentage) : 0,
@@ -2403,6 +2426,7 @@ export default function POSBilling() {
       setCashReceived(0);
       setSplitCash(0);
       setSplitGpay(0);
+      setSplitMethods(DEFAULT_SPLIT);
       setPaymentMode("CASH");
       setApplyGST(shopPrefs.gstDefault);
       setTaxMode(shopPrefs.taxMode);
@@ -2482,7 +2506,7 @@ export default function POSBilling() {
     }
 
     message += `\n${moneyEmoji} *Total Amount: RM${orderTotals.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}*\n`;
-    message += `Payment: ${paymentModeLabel(order)}${paymentModeLabel(order) === methodLabel("SPLIT") ? ` (Cash RM${(order.splitCash || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} + QR Payment RM${(order.splitGpay || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })})` : ""}\n\n`;
+    message += `Payment: ${paymentModeLabel(order)}${paymentModeLabel(order) === splitLabel(order.split_methods) ? ` (RM${(order.splitCash || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} + RM${(order.splitGpay || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })})` : ""}\n\n`;
     message += `${receiptEmoji} View and download your detailed digital receipt here:\n${invoiceUrl}`;
     const encodedMessage = encodeURIComponent(message);
     const cleanPhone = localPhone(order.customerPhone);
@@ -2524,7 +2548,7 @@ export default function POSBilling() {
     message += `Deposit Paid: RM${fmt(receipt.deposit)}\n`;
     {
       const rm = String((receipt as any).paymentMode || "CASH").toUpperCase();
-      message += `Deposit via: ${rm === "SPLIT" ? `Split (Cash RM${fmt(Number((receipt as any).splitCash) || 0)} + QR Payment RM${fmt(Number((receipt as any).splitGpay) || 0)})` : methodLabel(rm)}\n`;
+      message += `Deposit via: ${rm === "SPLIT" ? `${splitLabel((receipt as any).splitMethods)}: RM${fmt(Number((receipt as any).splitCash) || 0)} + RM${fmt(Number((receipt as any).splitGpay) || 0)}` : methodLabel(rm)}\n`;
     }
     message += `Balance Due: RM${fmt(receipt.balance)}\n\n`;
     message += `${receiptEmoji} View your advance receipt here:\n${receiptUrl}`;
@@ -5905,10 +5929,11 @@ export default function POSBilling() {
                           <span className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider">
                             Split Payment
                           </span>
+                          <SplitMethodPicker value={splitMethods} onChange={setSplitMethods} />
                           <div className="grid grid-cols-2 gap-2">
                             <div>
                               <label className="block text-[10px] font-bold text-[#000000] mb-1.5">
-                                Cash (RM)
+                                {methodLabel(splitMethods[0])} (RM)
                               </label>
                               <input
                                 type="number"
@@ -5925,7 +5950,7 @@ export default function POSBilling() {
                             </div>
                             <div>
                               <label className="block text-[10px] font-bold text-[#000000] mb-1.5">
-                                QR Payment (RM)
+                                {methodLabel(splitMethods[1])} (RM)
                               </label>
                               <input
                                 type="number"
@@ -6127,19 +6152,20 @@ export default function POSBilling() {
                   </div>
                   {advDepositPaymentMode === "SPLIT" && (
                     <div className="mt-2 space-y-1.5">
+                      <SplitMethodPicker value={advSplitMethods} onChange={setAdvSplitMethods} />
                       <div className="grid grid-cols-2 gap-2">
                         <input type="number" min="0" value={advSplitCash} onChange={(e) => {
                           const v = e.target.value;
                           setAdvSplitCash(v);
                           const left = Math.max(0, Math.round(((Number(advDeposit) || 0) - (Number(v) || 0)) * 100) / 100);
                           setAdvSplitGpay(v === "" ? "" : String(left));
-                        }} placeholder="Cash RM" className="border border-black/15 rounded-lg px-2 py-1.5 text-sm font-bold" />
+                        }} placeholder={`${methodLabel(advSplitMethods[0])} RM`} className="border border-black/15 rounded-lg px-2 py-1.5 text-sm font-bold" />
                         <input type="number" min="0" value={advSplitGpay} onChange={(e) => {
                           const v = e.target.value;
                           setAdvSplitGpay(v);
                           const left = Math.max(0, Math.round(((Number(advDeposit) || 0) - (Number(v) || 0)) * 100) / 100);
                           setAdvSplitCash(v === "" ? "" : String(left));
-                        }} placeholder="QR Payment RM" className="border border-black/15 rounded-lg px-2 py-1.5 text-sm font-bold" />
+                        }} placeholder={`${methodLabel(advSplitMethods[1])} RM`} className="border border-black/15 rounded-lg px-2 py-1.5 text-sm font-bold" />
                       </div>
                       {(() => {
                         const diff = Math.round(((Number(advDeposit) || 0) - ((Number(advSplitCash) || 0) + (Number(advSplitGpay) || 0))) * 100) / 100;
@@ -6291,19 +6317,20 @@ export default function POSBilling() {
                         </div>
                         {receivePaymentMode === "SPLIT" && (
                           <div className="mt-2 space-y-1.5">
+                            <SplitMethodPicker value={recvSplitMethods} onChange={setRecvSplitMethods} />
                             <div className="grid grid-cols-2 gap-2">
                               <input type="number" min="0" value={recvSplitCash} onChange={(e) => {
                                 const v = e.target.value;
                                 setRecvSplitCash(v);
                                 const left = Math.max(0, Math.round((finalAmountToCollect - (Number(v) || 0)) * 100) / 100);
                                 setRecvSplitGpay(v === "" ? "" : String(left));
-                              }} placeholder="Cash RM" className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold" />
+                              }} placeholder={`${methodLabel(recvSplitMethods[0])} RM`} className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold" />
                               <input type="number" min="0" value={recvSplitGpay} onChange={(e) => {
                                 const v = e.target.value;
                                 setRecvSplitGpay(v);
                                 const left = Math.max(0, Math.round((finalAmountToCollect - (Number(v) || 0)) * 100) / 100);
                                 setRecvSplitCash(v === "" ? "" : String(left));
-                              }} placeholder="QR Payment RM" className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold" />
+                              }} placeholder={`${methodLabel(recvSplitMethods[1])} RM`} className="border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold" />
                             </div>
                             {(() => {
                               const diff = Math.round((finalAmountToCollect - ((Number(recvSplitCash) || 0) + (Number(recvSplitGpay) || 0))) * 100) / 100;

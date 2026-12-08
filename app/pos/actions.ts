@@ -1,6 +1,7 @@
 "use server";
 
 import { dbStore } from "@/lib/dbStore";
+import type { SplitPair } from "@/lib/paymentMethods";
 import { measurementStore } from "@/lib/measurementStore";
 import type { ActionResult, MeasurementOption, MeasurementOrder, MeasurementOrderInput, MeasurementStatus, OptionKind } from "@/lib/measurements";
 import { localPhone } from '@/lib/phone';
@@ -253,6 +254,7 @@ export async function submitOrder(payload: {
   cashReceived: number;
   splitCash?: number;
   splitGpay?: number;
+  splitMethods?: SplitPair;
   paymentMode: PaymentMode;
   couponCode?: string | null;
   taxMode?: 'exclusive' | 'inclusive';
@@ -341,6 +343,7 @@ export async function createAdvanceOrder(payload: {
   couponCode?: string | null;
   depositSplitCash?: number;
   depositSplitGpay?: number;
+  depositSplitMethods?: SplitPair;
   deliveryFee?: number;
   items: {
     product_id: string | null;
@@ -409,6 +412,7 @@ export async function finalizeAdvanceOrder(payload: {
   couponCode?: string | null;
   splitCash?: number;
   splitGpay?: number;
+  splitMethods?: SplitPair;
 }): Promise<{ orderId: string; error?: string }> {
   try {
     return await dbStore.finalizeAdvanceOrder(payload);

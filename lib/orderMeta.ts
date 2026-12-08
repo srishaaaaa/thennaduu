@@ -5,14 +5,14 @@
 // `split_details` jsonb column so no schema change is needed:
 //
 //   split_details = {
-//     cash, gpay,                       // SPLIT payment at billing time
+//     cash, gpay, split_methods,        // SPLIT at billing: two amounts and their methods
 //     gst_percentage,                   // e.g. 5
 //     manual_discount, coupon_discount, // rupee amounts
 //     settle: { mode: <method code>|'SPLIT', cash, gpay, amount, at }  // credit settlement
 //   }
 
 // `gpay` fields below hold the non-cash part of a payment (the method is in `mode`).
-import type { SettleMode } from './paymentMethods';
+import type { SettleMode, SplitPair } from './paymentMethods';
 export type { SettleMode };
 
 export interface SettlementInfo {
@@ -21,6 +21,8 @@ export interface SettlementInfo {
   gpay: number;
   amount: number;
   at?: string;
+  /** the two methods when mode is SPLIT */
+  methods?: SplitPair;
 }
 
 export interface OrderMeta {
@@ -29,6 +31,8 @@ export interface OrderMeta {
   couponDiscount: number | null;
   splitCash: number;
   splitGpay: number;
+  splitMethods: SplitPair | null;
+  advanceMethods: SplitPair | null;
   advancePaid: number;
   advanceMode: string;
   advanceCash: number;
@@ -67,6 +71,8 @@ export function readOrderMeta(row: any): OrderMeta {
     couponDiscount: num(d.coupon_discount),
     splitCash: num(d.cash) ?? num(row?.split_cash) ?? 0,
     splitGpay: num(d.gpay) ?? num(row?.split_gpay) ?? 0,
+    splitMethods: d.split_methods ?? null,
+    advanceMethods: d.advance_methods ?? null,
     advancePaid: num(d.advance_paid) ?? 0,
     advanceMode: String(d.advance_mode || '').toUpperCase(),
     advanceCash: num(d.advance_cash) ?? 0,
@@ -80,6 +86,7 @@ export function readOrderMeta(row: any): OrderMeta {
           gpay: num(s.gpay) ?? 0,
           amount: num(s.amount) ?? 0,
           at: s.at,
+          methods: s.methods,
         }
       : null,
   };
@@ -96,6 +103,8 @@ export function buildSplitDetails(input: {
   advanceMode?: string;
   advanceCash?: number;
   advanceGpay?: number;
+  splitMethods?: SplitPair;
+  advanceMethods?: SplitPair;
   taxMode?: string;
   settle?: SettlementInfo;
   upiVia?: string;
@@ -110,6 +119,8 @@ export function buildSplitDetails(input: {
   if (input.advanceMode !== undefined) base.advance_mode = String(input.advanceMode).toUpperCase();
   if (input.advanceCash !== undefined) base.advance_cash = Number(input.advanceCash) || 0;
   if (input.advanceGpay !== undefined) base.advance_gpay = Number(input.advanceGpay) || 0;
+  if (input.splitMethods) base.split_methods = input.splitMethods;
+  if (input.advanceMethods) base.advance_methods = input.advanceMethods;
   if (input.taxMode) base.tax_mode = String(input.taxMode).toLowerCase();
   if (input.settle) base.settle = input.settle;
   if (input.upiVia) base.upi_via = String(input.upiVia);
@@ -125,6 +136,9 @@ export function metaToOrderFields(row: any) {
   const out: Record<string, any> = {
     split_cash: m.splitCash,
     split_gpay: m.splitGpay,
+    split_methods: m.splitMethods,
+    settle_methods: m.settle?.methods ?? null,
+    advance_methods: m.advanceMethods,
     settle_mode: m.settle?.mode ?? null,
     settle_cash: m.settle?.cash ?? 0,
     settle_gpay: m.settle?.gpay ?? 0,
