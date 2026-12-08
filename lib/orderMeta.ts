@@ -41,6 +41,9 @@ export interface OrderMeta {
   settle: SettlementInfo | null;
   /** How a UPI payment arrived (Counter QR, WhatsApp payment link, ...) */
   upiVia: string;
+  loyaltyDiscount: number;
+  /** member discount / fee details printed on the bill */
+  membership: Record<string, any> | null;
 }
 
 function parseDetails(raw: any): Record<string, any> {
@@ -79,6 +82,8 @@ export function readOrderMeta(row: any): OrderMeta {
     advanceGpay: num(d.advance_gpay) ?? 0,
     taxMode: String(d.tax_mode || '').toLowerCase(),
     upiVia: String(d.upi_via || ''),
+    loyaltyDiscount: num(d.loyalty_discount) ?? 0,
+    membership: d.membership && typeof d.membership === 'object' ? d.membership : null,
     settle: s
       ? {
           mode: (String(s.mode || 'CASH').toUpperCase() as SettleMode),
@@ -108,6 +113,8 @@ export function buildSplitDetails(input: {
   taxMode?: string;
   settle?: SettlementInfo;
   upiVia?: string;
+  loyaltyDiscount?: number;
+  membership?: Record<string, any> | null;
 }): Record<string, any> {
   const base = { ...parseDetails(input.existing) };
   if (input.cash !== undefined) base.cash = Number(input.cash) || 0;
@@ -124,6 +131,8 @@ export function buildSplitDetails(input: {
   if (input.taxMode) base.tax_mode = String(input.taxMode).toLowerCase();
   if (input.settle) base.settle = input.settle;
   if (input.upiVia) base.upi_via = String(input.upiVia);
+  if (input.loyaltyDiscount) base.loyalty_discount = Number(input.loyaltyDiscount) || 0;
+  if (input.membership) base.membership = input.membership;
   return base;
 }
 
@@ -148,6 +157,11 @@ export function metaToOrderFields(row: any) {
     advance_cash: m.advanceCash,
     advance_gpay: m.advanceGpay,
     upi_via: m.upiVia || null,
+    loyaltyDiscount: m.loyaltyDiscount,
+    membershipFee: Number(m.membership?.membership_fee) || 0,
+    member_no: m.membership?.member_no ?? null,
+    member_plan: m.membership?.member_plan ?? null,
+    member_event: m.membership?.member_event ?? null,
   };
   if (m.taxMode) {
     out.tax_mode = m.taxMode;

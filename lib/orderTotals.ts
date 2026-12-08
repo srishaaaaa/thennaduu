@@ -29,6 +29,10 @@ export interface OrderTotals {
   paid: number;
   balance: number;
   isGst: boolean;
+  /** part of the discount that came from loyalty points */
+  loyaltyDiscount: number;
+  /** membership fee charged on the bill: never discounted or taxed */
+  membershipFee: number;
 }
 
 export type BillTotalsResult = OrderTotals;
@@ -130,6 +134,8 @@ export function calculateBillTotals(input: BillCalculationInput | any): BillTota
       paid: 0,
       balance: 0,
       isGst: false,
+      loyaltyDiscount: 0,
+      membershipFee: 0,
     };
   }
 
@@ -213,7 +219,12 @@ export function calculateBillTotals(input: BillCalculationInput | any): BillTota
   }
 
   manualDiscount = Math.min(subtotal, Math.max(0, manualDiscount));
-  const totalDiscount = Math.min(subtotal, Math.round((manualDiscount + couponDiscount) * 100) / 100);
+  const loyaltyDiscount = Math.min(
+    Math.max(0, subtotal - manualDiscount - couponDiscount),
+    Math.max(0, Math.round(Number(input.loyaltyDiscount ?? input.loyalty_discount ?? 0) * 100) / 100),
+  );
+  const membershipFee = Math.max(0, Math.round(Number(input.membershipFee ?? input.membership_fee ?? 0) * 100) / 100);
+  const totalDiscount = Math.min(subtotal, Math.round((manualDiscount + couponDiscount + loyaltyDiscount) * 100) / 100);
 
   // 3. Taxable Amount (Subtotal - Discounts)
   const netAfterDiscount = Math.max(0, Math.round((subtotal - totalDiscount) * 100) / 100);
@@ -257,8 +268,8 @@ export function calculateBillTotals(input: BillCalculationInput | any): BillTota
     const stored = Number(input.grand_total ?? input.grandTotal ?? input.total ?? input.total_amount ?? 0);
     const rateGuess = rawGstRate > 0 ? rawGstRate : isGstExplicit ? 6 : 0;
     if (stored > 0 && rateGuess > 0 && netAfterDiscount > 0) {
-      const exclGrand = Math.round((netAfterDiscount + Math.round(netAfterDiscount * rateGuess) / 100 + deliveryFee) * 100) / 100;
-      const inclGrand = Math.round((netAfterDiscount + deliveryFee) * 100) / 100;
+      const exclGrand = Math.round((netAfterDiscount + Math.round(netAfterDiscount * rateGuess) / 100 + deliveryFee + membershipFee) * 100) / 100;
+      const inclGrand = Math.round((netAfterDiscount + deliveryFee + membershipFee) * 100) / 100;
       if (Math.abs(stored - exclGrand) < 0.06 && Math.abs(stored - inclGrand) >= 0.06) taxMode = 'exclusive';
     }
   }
@@ -302,7 +313,7 @@ export function calculateBillTotals(input: BillCalculationInput | any): BillTota
   // 6. Grand Total
   // Exclusive: taxable + gst + delivery
   // Inclusive: netAfterDiscount + delivery (since taxable + gst === netAfterDiscount)
-  const grandTotal = Math.round((taxableAmount + gstAmount + deliveryFee) * 100) / 100;
+  const grandTotal = Math.round((taxableAmount + gstAmount + deliveryFee + membershipFee) * 100) / 100;
 
   // 7. Settlement and balance determination
   const statusStr = String(input.status || '').toUpperCase();
@@ -371,6 +382,8 @@ export function calculateBillTotals(input: BillCalculationInput | any): BillTota
     paid,
     balance,
     isGst: isGstExplicit && gstPercent > 0,
+    loyaltyDiscount,
+    membershipFee,
   };
 }
 

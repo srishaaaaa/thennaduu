@@ -138,7 +138,8 @@ export function toEditableBill(row: any): EditableBill {
     referenceNumber: row.reference_number || '',
     locked: Boolean(
       row.is_credit || savedMode === 'CREDIT' || String(row.payment_method).toUpperCase() === 'CREDIT' ||
-      row.is_advance || row.order_type === 'ADVANCE' || meta.advancePaid > 0 || meta.settle,
+      row.is_advance || row.order_type === 'ADVANCE' || meta.advancePaid > 0 || meta.settle ||
+      row.loyalty_customer_id || meta.loyaltyDiscount > 0 || meta.membership,
     ),
   };
 }
