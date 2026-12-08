@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   address       TEXT,
   instagram_id  TEXT,
   logo_url      TEXT DEFAULT '/logo.png',
-  card_color    TEXT DEFAULT '#A4164E',
+  card_color    TEXT DEFAULT '#C2480A',
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -503,16 +503,16 @@ INSERT INTO public.store_settings
   (id, name, owner_name, business_type, phone, shop_contact, email, address, instagram_id, logo_url, card_color)
 VALUES
   (1,
-   'Bhuvana Bridal and Covering',
-   '',
-   'Bridal Wear & Covering',
-   '63839 50458',
-   '63839 50458',
-   'bhuvanabridalandcovering@gmail.com',
-   'Ground floor, No. 8/24, Indhira Gandhi Road, Pallavaram',
-   'bhuvana_bridal_covering',
+   'Thenn Nadu Tailoring',
+   'Thenn Nadu Legacy',
+   'Textiles | Tailoring | Timeless Style',
+   '+60164091130',
+   '+60164091130',
+   'thennnadulegacy@gmail.com',
+   'No. 4A 1st Floor & 15, Market Street, 10200 Georgetown, Penang',
+   'thenn_nadu',
    '/logo.png',
-   '#A4164E')
+   '#C2480A')
 ON CONFLICT (id) DO NOTHING;
 
 -- G2. Course categories
@@ -745,7 +745,7 @@ ON CONFLICT (role) DO NOTHING;
 -- Safe to run more than once.
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS gst_default       BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS low_stock_default INTEGER NOT NULL DEFAULT 0;
--- Bhuvana starts bills as GST invoices (bill_type = 'gst' from the earlier settings migration).
+-- Bills start as GST invoices (bill_type = 'gst' from the earlier settings migration).
 UPDATE public.store_settings SET gst_default = (COALESCE(bill_type, 'gst') = 'gst') WHERE id = 1;
 
 -- L. MALAYSIA DEFAULTS (same as supabase_malaysia_migration.sql)

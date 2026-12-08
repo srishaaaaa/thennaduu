@@ -53,18 +53,18 @@ Please share the payment screenshot once done. 🙏`
 
 /** Fallback used before settings load. */
 export const DEFAULT_SHOP_PROFILE: ShopProfile = {
-  name: 'Bhuvana Bridal and Covering',
-  ownerName: '',
-  businessType: 'Bridal Wear & Covering',
-  phone: '63839 50458',
-  shopContact: '63839 50458',
-  email: 'bhuvanabridalandcovering@gmail.com',
-  address: 'Ground floor, No. 8/24, Indhira Gandhi Road, Pallavaram',
-  instagramId: 'bhuvana_bridal_covering',
+  name: 'Thenn Nadu Tailoring',
+  ownerName: 'Thenn Nadu Legacy',
+  businessType: 'Textiles | Tailoring | Timeless Style',
+  phone: '+60164091130',
+  shopContact: '+60164091130',
+  email: 'thennnadulegacy@gmail.com',
+  address: 'No. 4A 1st Floor & 15, Market Street, 10200 Georgetown, Penang',
+  instagramId: 'thenn_nadu',
   logoUrl: '/logo.png',
   upiId: '',
-  upiPayeeName: 'Bhuvana Bridal and Covering',
-  gpayNumber: '63839 50458',
+  upiPayeeName: 'Thenn Nadu Tailoring',
+  gpayNumber: '+60164091130',
   upiMessage: DEFAULT_UPI_MESSAGE,
   upiQrMinutes: 2,
   billType: 'non_gst',
@@ -77,7 +77,7 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
 export const DEFAULT_LOGO = '/logo.png'
 
 export const DEFAULT_INVOICE_TERMS: string[] = [
-  "Thank you for choosing Bhuvana Bridal and Covering.",
+  "Thank you for choosing Thenn Nadu Tailoring.",
   "Please carry this receipt when collecting your order.",
 ];
 

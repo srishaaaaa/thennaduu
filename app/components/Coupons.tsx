@@ -118,7 +118,7 @@ export default function Coupons() {
   }, [coupons, filter, search]);
 
   const generateCouponCode = () => {
-    const prefixes = ['BRIDAL', 'BHUVANA', 'FESTIVE', 'WELCOME'];
+    const prefixes = ['THENN', 'FESTIVE', 'WELCOME'];
     const p = prefixes[Math.floor(Math.random() * prefixes.length)];
     const num = Math.floor(10 + Math.random() * 90);
     setForm(f => ({ ...f, code: `${p}${num}` }));

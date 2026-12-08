@@ -3522,9 +3522,9 @@ export default function POSBilling() {
   }
 
   if (!isAuthorized) {
-    // e.g. "Ground floor, No. 8/24, Indhira Gandhi Road, Pallavaram" -> "Pallavaram, Tamil Nadu"
+    // e.g. "No. 4A 1st Floor & 15, Market Street, 10200 Georgetown, Penang" -> "Penang, Malaysia"
     const loginCity = (BRAND_ADDRESS || "").split(",").map((p) => p.trim()).filter(Boolean).pop() || "";
-    const loginPlace = loginCity ? `${loginCity}, Tamil Nadu` : "Tamil Nadu";
+    const loginPlace = loginCity ? `${loginCity}, Malaysia` : "Malaysia";
 
     return (
       <div className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#120A0D] px-4 py-10 font-sans">

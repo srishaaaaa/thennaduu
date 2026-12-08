@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --shop-card-rgb: 164 22 78;
-  --shop-accent-rgb: 164 22 78;
-  --shop-soft-rgb: 255 247 238;
-  --shop-tint-rgb: 255 247 238;
-  --shop-deep-rgb: 164 22 78;
+  --shop-card-rgb: 194 72 10;
+  --shop-accent-rgb: 194 72 10;
+  --shop-soft-rgb: 255 248 240;
+  --shop-tint-rgb: 255 248 240;
+  --shop-deep-rgb: 194 72 10;
   --shop-on-card: #FFFFFF;
 
   --primary: var(--brand);
@@ -14,11 +14,11 @@
 
   /* Shop theme (Store Settings > Colour Theme). Defaults = ruby/cream from the logo;
      lib/shopTheme.ts overwrites these when another colour is chosen. Gold stays fixed. */
-  --brand: #A4164E;
-  --brand-dark: #85103E;
-  --brand-deep: #5E0B2B;
-  --brand-tint: #FFF7EE;
-  --brand-soft: #FBEFE6;
+  --brand: #C2480A;
+  --brand-dark: #9F3A07;
+  --brand-deep: #6E2905;
+  --brand-tint: #FFF8F0;
+  --brand-soft: #FCEEE2;
 }
 
 body {
@@ -28,7 +28,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom scrollbar in Bhuvana ruby rose */
+/* Custom scrollbar in the shop colour */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -54,13 +54,13 @@ body {
 
 /* Utility classes matching HM design tokens */
 .bg-bgMain {
-  background-color: rgb(var(--shop-tint-rgb, 255 247 238)) !important;
+  background-color: rgb(var(--shop-tint-rgb, 255 248 240)) !important;
 }
 .bg-cardBg {
   background-color: #FFFFFF !important;
 }
 .border-shopSoft {
-  border-color: rgb(var(--shop-soft-rgb, 255 247 238)) !important;
+  border-color: rgb(var(--shop-soft-rgb, 255 248 240)) !important;
 }
 
 .minimal-input {

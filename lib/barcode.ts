@@ -141,7 +141,7 @@ export function getAllLabelSizes(): LabelSizeConfig[] {
   return [...DEFAULT_LABEL_SIZES, ...getStoredCustomSizes()]
 }
 
-/** Prefix for auto-generated item codes (Bhuvana Bridal). */
+/** Prefix for auto-generated item codes (Thenn Nadu). */
 export const BARCODE_PREFIX = 'BB'
 
 /** A fresh random item code, e.g. BB4821937. */

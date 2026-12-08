@@ -1,11 +1,11 @@
 {
-  "name": "Bhuvana Bridal and Covering - POS",
-  "short_name": "Bhuvana Bridal and Covering",
-  "description": "Bhuvana Bridal and Covering Point of Sale, Billing & Store Management",
+  "name": "Thenn Nadu Tailoring - POS",
+  "short_name": "Thenn Nadu Tailoring",
+  "description": "Thenn Nadu Tailoring Point of Sale, Billing & Store Management",
   "start_url": "/pos",
   "display": "standalone",
   "background_color": "#FFF7EE",
-  "theme_color": "#A4164E",
+  "theme_color": "#C2480A",
   "orientation": "any",
   "scope": "/",
   "icons": [

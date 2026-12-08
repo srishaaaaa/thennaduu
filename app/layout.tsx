@@ -13,7 +13,7 @@ const poppins = Poppins({
   display: "swap",
 });
 
-// Calligraphy script for the shop wordmark ("Bhuvana"); used through Tailwind's font-script.
+// Calligraphy script for the shop wordmark ; used through Tailwind's font-script.
 const greatVibes = Great_Vibes({
   variable: "--font-script-face",
   subsets: ["latin"],
@@ -30,7 +30,7 @@ const playfair = Playfair_Display({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#A4164E",
+  themeColor: "#C2480A",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -38,13 +38,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Bhuvana Bridal and Covering - POS",
-  description: "Bhuvana Bridal and Covering Billing, Inventory & Store Management",
+  title: "Thenn Nadu Tailoring - POS",
+  description: "Thenn Nadu Tailoring Billing, Inventory & Store Management",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Bhuvana Bridal and Covering",
+    title: "Thenn Nadu Tailoring",
   },
   icons: {
     icon: "/icon.png",
@@ -68,7 +68,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.json" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Bhuvana Bridal and Covering" />
+        <meta name="apple-mobile-web-app-title" content="Thenn Nadu Tailoring" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
       <body className="min-h-full flex flex-col bg-brand-tint text-[#111111]">

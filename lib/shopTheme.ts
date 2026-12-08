@@ -8,27 +8,27 @@
  *   --brand-deep  gradient ends, deep headers
  *   --brand-tint  page and panel background tint
  *   --brand-soft  soft fills
- * The default (ruby from the logo) keeps its exact hand-picked cream shades; any other colour
+ * The default (orange from the shop sign) keeps its exact hand-picked cream shades; any other colour
  * gets shades derived from it. The logo gold (#C9A063) is fixed and not part of the theme.
  */
 
-export const DEFAULT_CARD_COLOR = '#A4164E'
+export const DEFAULT_CARD_COLOR = '#C2480A'
 
 const THEME_CACHE_KEY = 'shop-card-color'
 
 export type ThemePalette = { brand: string; dark: string; deep: string; tint: string; soft: string }
 
 const DEFAULT_PALETTE: ThemePalette = {
-  brand: '#A4164E',
-  dark: '#85103E',
-  deep: '#5E0B2B',
-  tint: '#FFF7EE',
-  soft: '#FBEFE6',
+  brand: '#C2480A',
+  dark: '#9F3A07',
+  deep: '#6E2905',
+  tint: '#FFF8F0',
+  soft: '#FCEEE2',
 }
 
 /** Ready-made choices shown in Store Settings. */
 export const THEME_PRESETS: { name: string; hex: string }[] = [
-  { name: 'Ruby Rose', hex: '#A4164E' },
+  { name: 'Thenn Orange', hex: '#C2480A' },
   { name: 'Bridal Maroon', hex: '#7A1030' },
   { name: 'Rani Pink', hex: '#C2185B' },
   { name: 'Wine Plum', hex: '#6B1E4F' },

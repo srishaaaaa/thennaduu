@@ -28,7 +28,7 @@ export default function Home() {
           <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand via-brand to-brand" />
 
           <span className="inline-block px-3.5 py-1 bg-brand/10 border border-[#C9A063]/30 text-[#111111] text-[11px] font-black rounded-full tracking-wider uppercase mb-6">
-            Men&apos;s Wear
+            Textiles &amp; Tailoring
           </span>
 
           <h1 className="text-3xl sm:text-4xl font-black text-[#111111] leading-tight tracking-tight mb-2">
@@ -37,9 +37,11 @@ export default function Home() {
           <p className="text-xs text-[#111111] font-black tracking-widest uppercase mb-2">
             {BRAND_SUBTITLE}
           </p>
-          <p className="text-xs text-gray-500 font-bold mb-8">
-            Proprietor: <span className="text-gray-900">{BRAND_OWNER_NAME}</span>
-          </p>
+          {BRAND_OWNER_NAME ? (
+            <p className="text-xs text-gray-500 font-bold mb-8">
+              Proprietor: <span className="text-gray-900">{BRAND_OWNER_NAME}</span>
+            </p>
+          ) : <div className="mb-8" />}
 
           <div className="space-y-6 text-left max-w-lg mx-auto text-sm font-semibold text-[#111111]/80 border-t border-[#C9A063]/15 pt-8">
             <div className="flex items-start gap-4">
@@ -47,7 +49,7 @@ export default function Home() {
               <div>
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Specializations</p>
                 <p className="text-[#111111] leading-relaxed">
-                  Shirts • Trousers • Formal Wear • Custom Orders
+                  Textiles • Tailoring • Custom Orders
                 </p>
               </div>
             </div>
@@ -57,7 +59,7 @@ export default function Home() {
               <div>
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Location</p>
                 <p className="text-[#111111] font-bold">
-                  Pallavaram, Chennai, Tamil Nadu
+                  Georgetown, Penang, Malaysia
                 </p>
               </div>
             </div>
@@ -82,6 +84,7 @@ export default function Home() {
               </div>
             </div>
 
+            {BRAND_EMAIL && (
             <div className="flex items-start gap-4">
               <Mail className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
               <div>
@@ -91,6 +94,7 @@ export default function Home() {
                 </p>
               </div>
             </div>
+            )}
 
             <div className="flex items-start gap-4">
               <Camera className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
