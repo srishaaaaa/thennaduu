@@ -4,6 +4,7 @@ import { normalizeMode, readPair, DEFAULT_SPLIT, type SettleMode, type SplitPair
 import { BROCHURE_CATALOGUE_ITEMS, OFFICIAL_COURSE_CATEGORIES, catalogItemToProduct } from './courses';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { calculateOrderTotals } from './orderTotals';
+import { editTotals, storedItems, toEditableBill, type BillEdit, type EditItem, type EditableBill } from './orderEdit';
 import {
   Product,
   Category,
@@ -90,6 +91,62 @@ async function logStockMovement(input: {
     });
   } catch (err) {
     console.warn('Failed to record stock movement:', err);
+  }
+}
+
+/** After a bill is edited: take extra units out of stock and put removed ones back. */
+async function applyEditStock(before: EditItem[], after: EditItem[], reference: string): Promise<void> {
+  // extra units sold per product and billed name (negative = given back)
+  const changes = new Map<string, Map<string, number>>();
+  const count = (items: EditItem[], sign: number) => {
+    for (const it of items) {
+      if (!it.product_id) continue;
+      const names = changes.get(it.product_id) ?? new Map<string, number>();
+      const key = it.name.trim().toLowerCase();
+      names.set(key, (names.get(key) || 0) + sign * it.quantity);
+      changes.set(it.product_id, names);
+    }
+  };
+  count(after, 1);
+  count(before, -1);
+
+  for (const [productId, names] of changes) {
+    if (![...names.values()].some((d) => d !== 0)) continue;
+    try {
+      const { data: prod } = await supabase.from('products').select('*').eq('id', productId).single();
+      if (!prod) continue;
+      const variants = parseVariants(prod.variants);
+      let stock = Number(prod.stock_quantity || 0);
+      let touchedVariant = false;
+      for (const [name, delta] of names) {
+        if (delta === 0) continue;
+        const variant = variants.find((v) => `${prod.name} (${v.name})`.toLowerCase() === name);
+        const was = variant ? variant.stock : stock;
+        const now = Math.max(0, was - delta);
+        if (variant) {
+          variant.stock = now;
+          touchedVariant = true;
+        } else {
+          stock = now;
+        }
+        await logStockMovement({
+          productId,
+          type: delta > 0 ? 'SALE' : 'RETURN',
+          variantName: variant?.name ?? null,
+          before: was,
+          after: now,
+          note: 'Bill edited',
+          reference,
+        });
+      }
+      if (touchedVariant) stock = variants.reduce((sum, v) => sum + v.stock, 0);
+      await supabase
+        .from('products')
+        .update({ stock_quantity: stock, stock, ...(touchedVariant ? { variants } : {}) })
+        .eq('id', productId);
+    } catch (err) {
+      console.warn('Stock update after bill edit failed:', err);
+    }
   }
 }
 
@@ -1259,6 +1316,116 @@ export const dbStore = {
       } as OrderWithRelations;
     } catch {
       return null;
+    }
+  },
+
+  async getBillForEdit(id: string): Promise<EditableBill> {
+    if (!isSupabaseConfigured) throw new Error('Connect Supabase to edit bills.');
+    const { data, error } = await supabase.from('orders').select('*').or(keyFilter(id.trim())).limit(1);
+    if (error) throw new Error(error.message);
+    const row = data?.[0];
+    if (!row) throw new Error('Bill not found.');
+    return toEditableBill(row);
+  },
+
+  /** Save an edited bill. Invoice number, date and status are never changed. */
+  async editBill(edit: BillEdit): Promise<void> {
+    if (!isSupabaseConfigured) throw new Error('Connect Supabase to edit bills.');
+    const { data: found, error: findErr } = await supabase.from('orders').select('*').eq('id', edit.orderId).limit(1);
+    if (findErr) throw new Error(findErr.message);
+    const row = found?.[0];
+    if (!row) throw new Error('Bill not found.');
+    const bill = toEditableBill(row);
+
+    const update: Record<string, any> = {
+      customer_name: edit.customerName.trim() || 'Counter Customer',
+      phone: edit.phone,
+      address: edit.address,
+      notes: edit.remarks || null,
+      reference_number: edit.referenceNumber || null,
+    };
+
+    let newItems: EditItem[] | null = null;
+    if (!bill.locked) {
+      const items = edit.items.filter((i) => i.name.trim() && i.quantity > 0);
+      if (items.length === 0) throw new Error('A bill needs at least one item.');
+      const totals = editTotals(bill, items, edit.deliveryFee, edit.manualDiscount);
+      const total = totals.grandTotal;
+      const isSplit = edit.mode === 'SPLIT';
+      if (isSplit && Math.abs(total - edit.splitFirst - edit.splitSecond) > 0.004) {
+        throw new Error('The two split amounts must add up to the bill total.');
+      }
+
+      const details: Record<string, any> = buildSplitDetails({
+        existing: row.split_details,
+        cash: isSplit ? edit.splitFirst : undefined,
+        gpay: isSplit ? edit.splitSecond : undefined,
+        splitMethods: isSplit ? readPair(edit.splitMethods) : undefined,
+        gstPercentage: bill.isGst ? bill.gstPercentage : 0,
+        manualDiscount: totals.manualDiscount,
+        couponDiscount: totals.couponDiscount,
+        taxMode: bill.taxMode,
+      });
+      if (!isSplit) {
+        delete details.cash;
+        delete details.gpay;
+        delete details.split_methods;
+      }
+      if (edit.mode !== 'QR' && !isSplit) delete details.upi_via;
+
+      // cash handed over is kept when neither the total nor the method changed
+      const samePayment = total === bill.total && edit.mode === bill.mode && !isSplit;
+      newItems = items;
+      Object.assign(update, {
+        items: items.map((i) => ({
+          product_id: i.product_id,
+          name: i.name.trim(),
+          quantity: i.quantity,
+          unit: i.unit || 'piece',
+          base_price: i.base_price,
+          line_total: Math.round(i.base_price * i.quantity * 100) / 100,
+          sku: i.sku || null,
+        })),
+        subtotal: totals.subtotal,
+        total,
+        discount_amount: totals.discount,
+        manual_discount_amount: totals.manualDiscount,
+        manual_discount_type: 'flat',
+        manual_discount_value: totals.manualDiscount,
+        total_gst: totals.gstAmount,
+        gst_amount: totals.gstAmount,
+        delivery_charge: totals.deliveryFee,
+        payment_mode: edit.mode,
+        payment_method: edit.mode,
+        cash_received: samePayment ? row.cash_received : total,
+        amount_paid: total,
+        balance_due: 0,
+        split_details: details,
+      });
+    }
+
+    const { data: saved, error } = await supabase.from('orders').update(update).eq('id', row.id).select('id');
+    if (error) throw new Error(error.message);
+    if (!saved || saved.length === 0) throw new Error('The change was blocked by the database.');
+
+    if (newItems) {
+      const { error: delErr } = await supabase.from('order_items').delete().eq('order_id', row.id);
+      if (delErr) console.warn('order_items cleanup after edit:', delErr.message);
+      else {
+        const { error: insErr } = await supabase.from('order_items').insert(
+          newItems.map((i) => ({
+            order_id: row.id,
+            product_name: i.name.trim(),
+            name: i.name.trim(),
+            quantity: i.quantity,
+            unit: i.unit || 'piece',
+            base_price: i.base_price,
+            line_total: Math.round(i.base_price * i.quantity * 100) / 100,
+          })),
+        );
+        if (insErr) console.warn('order_items insert after edit:', insErr.message);
+      }
+      await applyEditStock(storedItems(row.items), newItems, row.invoice_no || String(row.id));
     }
   },
 

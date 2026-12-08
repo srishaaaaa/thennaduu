@@ -108,7 +108,7 @@ export default function CouponView({ shop, coupon, customerName }: { shop: Shop;
           <div className="relative max-w-sm rounded-[1.55rem] bg-[#0B0B0B] px-8 py-10 text-center">
             <Corners />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon.png" alt={`${shop.name} logo`} className="mx-auto mb-5 h-20 w-20 rounded-full bg-white object-contain p-1.5 ring-1 ring-[var(--cp-mid)] ring-offset-4 ring-offset-[#0B0B0B]" />
+            <img src="/logo-round.png" alt={`${shop.name} logo`} className="mx-auto mb-5 h-20 w-20 rounded-full bg-[#E56013] object-cover ring-1 ring-[var(--cp-mid)] ring-offset-4 ring-offset-[#0B0B0B]" />
             <h1 className={`font-serif text-2xl font-bold ${FOIL}`}>Privilege not found</h1>
             <Ornament className="mx-auto my-4 w-32" />
             <p className="text-sm leading-relaxed text-[#B8ABB0]">Please check the link, or ask {shop.name} to send it again.</p>

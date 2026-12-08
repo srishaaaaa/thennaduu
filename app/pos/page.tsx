@@ -6,6 +6,7 @@ import DateParts from "@/app/components/DateParts";
 import { summarizeCashflow, dedupeAdvance, allocatePayment } from "@/lib/paymentSplit";
 import { METHOD_CODES, PAYMENT_METHODS, methodLabel, normalizeMode, readPair, splitLabel, DEFAULT_SPLIT, type PaymentMode, type SettleMode, type SplitPair } from "@/lib/paymentMethods";
 import SplitMethodPicker from "@/app/components/SplitMethodPicker";
+import EditBillModal from "@/app/components/EditBillModal";
 import { buildPaymentRows, paymentModeLabel, advancePaymentSummary, upiViaOf } from "@/lib/paymentRows";
 import ExpenseCategoryManager, { type CategoryChanges } from "@/app/components/ExpenseCategoryManager";
 import { loadExpenseCategories, applyCategoryChanges as saveCategoryChanges, DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expenseCategories";
@@ -124,7 +125,7 @@ import { getCustomerProfile, saveCustomerBirthday } from "@/app/pos/birthdayActi
 import InvoiceModal from "@/app/components/InvoiceModal";
 import PrintSettingsModal from "@/app/components/PrintSettingsModal";
 import { checkCoupon, adjustProductStock } from "@/app/pos/actions";
-import { BRAND_EN, BRAND_ADDRESS, BRAND_PHONE_DISPLAY, BRAND_LOGO, DEFAULT_SHOP_PROFILE } from "@/lib/brand";
+import { BRAND_EN, BRAND_ADDRESS, BRAND_PHONE_DISPLAY, BRAND_LOGO, DEFAULT_SHOP_PROFILE, roundLogo } from "@/lib/brand";
 import { calculateTaxAndTotals, formatINR } from "@/lib/money";
 import { getOrderTotals, calculateOrderTotals, calculateBillTotals } from "@/lib/orderTotals";
 import { ORDER_STATUS } from "@/lib/orderStatus";
@@ -950,6 +951,7 @@ export default function POSBilling() {
   const [selectedOrder, setSelectedOrder] = useState<CompletedOrder | null>(
     null,
   );
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [newCatName, setNewCatName] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
   const [newCatPrice, setNewCatPrice] = useState<number | "">("");
@@ -2560,6 +2562,20 @@ export default function POSBilling() {
     window.open(url, "_blank");
   };
 
+  // Editing a bill needs the admin: staff are asked for the admin passcode
+  const requestEditOrder = async (orderId: string) => {
+    if (role !== "admin") {
+      const entered = window.prompt("Enter the admin passcode to edit this bill:");
+      if (entered === null) return;
+      const result = await verifyPasscode(entered);
+      if (!result.success || result.role !== "admin") {
+        alert("Incorrect admin passcode. The bill was not opened.");
+        return;
+      }
+    }
+    setEditingOrderId(orderId);
+  };
+
   const handleDeleteOrder = async (orderId: string) => {
     if (
       !window.confirm(
@@ -3580,9 +3596,9 @@ export default function POSBilling() {
           <div className="relative">
             <div className="absolute -inset-2 rounded-full border border-[#C9A063]/50 animate-ping" />
             <img
-              src={BRAND_LOGO}
+              src={roundLogo()}
               alt=""
-              className="relative h-20 w-20 rounded-full bg-white object-contain p-2 ring-2 ring-[#C9A063]/70 shadow-lg animate-pulse"
+              className="relative h-20 w-20 rounded-full bg-[#E56013] object-cover ring-2 ring-[#C9A063]/70 shadow-lg animate-pulse"
             />
           </div>
           <span className="font-serif text-sm italic tracking-wide text-[#F6EBDD]/80">Preparing your boutique…</span>
@@ -3610,8 +3626,8 @@ export default function POSBilling() {
             <div className="relative">
               <div className="absolute -inset-5 rounded-full border border-brand/20" />
               <div className="absolute -inset-10 hidden rounded-full border border-brand/10 md:block" />
-              <div className="relative h-28 w-28 overflow-hidden rounded-full bg-[#FFF8F0] p-3 shadow-[0_0_60px_-10px_var(--brand)] ring-2 ring-[#C9A063]/70 md:h-40 md:w-40 md:p-4">
-                <img src={BRAND_LOGO} alt={`${BRAND_EN} logo`} className="h-full w-full object-contain" />
+              <div className="relative h-28 w-28 overflow-hidden rounded-full bg-[#E56013] shadow-[0_0_60px_-10px_var(--brand)] ring-2 ring-[#C9A063]/70 md:h-40 md:w-40">
+                <img src={roundLogo()} alt={`${BRAND_EN} logo`} className="h-full w-full object-cover" />
               </div>
             </div>
 
@@ -3695,9 +3711,9 @@ export default function POSBilling() {
         {deferredPrompt && !isPwaInstalled && (
           <div className="fixed bottom-6 right-6 z-50 max-w-[calc(100vw-3rem)] rounded-2xl border border-brand/60 bg-[#1A1014]/95 p-3 pr-3.5 flex items-center gap-3.5 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.8)] backdrop-blur animate-in fade-in slide-in-from-bottom-4 duration-300">
             <img
-              src={BRAND_LOGO}
+              src={roundLogo()}
               alt=""
-              className="w-11 h-11 rounded-full bg-[#FFF8F0] object-contain p-1 shrink-0 ring-1 ring-[#C9A063]/60"
+              className="w-11 h-11 rounded-full bg-[#E56013] object-cover shrink-0 ring-1 ring-[#C9A063]/60"
             />
             <div className="text-left min-w-0">
               <div className="text-[11px] font-black uppercase tracking-wider text-[#F6EBDD] truncate">
@@ -4480,7 +4496,7 @@ export default function POSBilling() {
               <img
                 src={BRAND_LOGO}
                 alt={BRAND_EN}
-                className="w-12 h-12 rounded-xl bg-white object-contain p-1 flex-shrink-0 ring-2 ring-white/60 shadow-md"
+                className="w-12 h-12 rounded-xl bg-[#E56013] object-contain flex-shrink-0 ring-2 ring-white/60 shadow-md"
               />
               {/* Wordmark: first word in white script (like the shop sign), the rest in white serif */}
               {(() => {
@@ -7075,6 +7091,14 @@ export default function POSBilling() {
                                         d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                                       />
                                     </svg>
+                                  </button>
+                                  <button
+                                    onClick={() => void requestEditOrder(order.id)}
+                                    title="Edit bill"
+                                    aria-label="Edit bill"
+                                    className="flex items-center justify-center w-8 h-8 bg-black/5 hover:bg-black/10 text-[#000000] rounded-md transition-colors cursor-pointer"
+                                  >
+                                    <Pencil className="w-4 h-4" />
                                   </button>
                                   <button
                                     onClick={() => setSelectedOrder(order)}
@@ -9909,6 +9933,22 @@ export default function POSBilling() {
           </div>
         )}
 
+        {editingOrderId && (
+          <EditBillModal
+            orderId={editingOrderId}
+            catalog={catalog.flatMap((c) =>
+              c.variants?.length
+                ? c.variants.map((v) => ({ productId: String(c.productId || c.id), name: `${c.name} (${v.name})`, price: Number(v.price ?? c.price) || 0, barcode: v.barcode || undefined, stock: v.stock }))
+                : [{ productId: String(c.productId || c.id), name: c.name, price: Number(c.price) || 0, barcode: c.barcode, stock: c.itemType === "service" ? undefined : c.stockQuantity }],
+            )}
+            onClose={() => setEditingOrderId(null)}
+            onSaved={() => {
+              setEditingOrderId(null);
+              toast.success("Bill updated");
+              void fetchData();
+            }}
+          />
+        )}
         {measureItemId && (
           <MeasurementModal
             itemName={items.find((i) => i.id === measureItemId)?.name || ""}

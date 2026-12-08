@@ -2,6 +2,7 @@
 
 import { dbStore } from "@/lib/dbStore";
 import type { SplitPair } from "@/lib/paymentMethods";
+import type { BillEdit, EditableBill } from "@/lib/orderEdit";
 import { measurementStore } from "@/lib/measurementStore";
 import type { ActionResult, MeasurementOption, MeasurementOrder, MeasurementOrderInput, MeasurementStatus, OptionKind } from "@/lib/measurements";
 import { localPhone } from '@/lib/phone';
@@ -272,6 +273,24 @@ export async function submitOrder(payload: {
 
 export async function removeOrder(id: string): Promise<void> {
   return await dbStore.deleteOrder(id);
+}
+
+// Bill editing returns the message instead of throwing, so it also shows on the live site
+export async function loadBillForEdit(orderId: string): Promise<{ bill?: EditableBill; error?: string }> {
+  try {
+    return { bill: serialize(await dbStore.getBillForEdit(orderId)) };
+  } catch (err: any) {
+    return { error: err?.message || "Could not open this bill." };
+  }
+}
+
+export async function saveBillEdit(edit: BillEdit): Promise<{ error?: string }> {
+  try {
+    await dbStore.editBill(edit);
+    return {};
+  } catch (err: any) {
+    return { error: err?.message || "Could not save the bill." };
+  }
 }
 
 export async function markCreditOrderPaid(orderId: string): Promise<void> {

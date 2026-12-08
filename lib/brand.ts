@@ -243,3 +243,8 @@ export const getShopLogoDataUrl = (): string | null => {
     return null
   }
 }
+
+/** Logo for round badges: the shop's own art has an orange version that survives a circle crop. */
+export const roundLogo = () => (BRAND_LOGO === DEFAULT_LOGO ? '/logo-round.png' : BRAND_LOGO)
+/** Orange behind the logo, matching the logo art */
+export const LOGO_ORANGE = '#E56013'

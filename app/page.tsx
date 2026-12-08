@@ -8,7 +8,7 @@ export default function Home() {
       {/* Header */}
       <header className="border-b border-[#C9A063]/20 py-4 px-6 sm:px-12 flex justify-between items-center bg-white/95 backdrop-blur-md sticky top-0 z-40 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl overflow-hidden bg-black ring-1 ring-[#C9A063]/50 shadow-xs">
+          <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#E56013] ring-1 ring-[#C9A063]/50 shadow-xs">
             <img src="/icon.png" alt={`${BRAND_EN} Logo`} className="w-full h-full object-cover" />
           </div>
           <div>
