@@ -48,6 +48,7 @@ import {
   Gift,
   Smartphone,
   Check,
+  Ruler,
   Wallet,
   TrendingDown,
   Coins,
@@ -100,6 +101,10 @@ import {
   setAdvanceOrderStatus,
 } from "@/app/pos/actions";
 import { toast } from "@/lib/toast";
+import Measurements from "@/app/components/Measurements";
+import MeasurementModal from "@/app/components/MeasurementModal";
+import { emptyItemMeasurement, hasMeasurementData, unwrap, type ItemMeasurement, type MeasurementLine } from "@/lib/measurements";
+import { createMeasurementOrder } from "@/app/pos/actions";
 import { Product, ProductVariant, Expense, Category, AdvanceOrderWithRelations, AdvanceOrderStatus } from "@/lib/types";
 import StoreSettings from "@/app/components/StoreSettings";
 import { DEFAULT_PREFS, getPrefs, PREFS_EVENT, type ShopPrefs } from "@/lib/shopPrefs";
@@ -487,9 +492,13 @@ export default function POSBilling() {
 
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<
-    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "birthdays" | "outstanding_credits" | "store_settings"
+    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "birthdays" | "outstanding_credits" | "store_settings" | "measurements"
   >("billing");
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  // Measurements are drafted per billing line and only saved (with the bill) when the sale / advance order completes.
+  const [measureItemId, setMeasureItemId] = useState<string | null>(null);
+  const [itemMeasurements, setItemMeasurements] = useState<Record<string, ItemMeasurement>>({});
+  const [measurementsRefresh, setMeasurementsRefresh] = useState(0);
   const [adjustProduct, setAdjustProduct] = useState<CatalogItem | null>(null);
   const [adjustVariantId, setAdjustVariantId] = useState<string | null>(null);
   const [showStockAlertSettings, setShowStockAlertSettings] = useState(false);
@@ -1153,6 +1162,36 @@ export default function POSBilling() {
 
   const removeItem = (id: string) => {
     setItems(items.filter((item) => item.id !== id));
+    setItemMeasurements(({ [id]: _dropped, ...rest }) => rest);
+  };
+
+  // Saves the drafted measurements of the billed lines against the bill. Never blocks or fails the bill itself.
+  const saveBillMeasurements = async (
+    invoiceNo: string,
+    kind: "INVOICE" | "ADVANCE",
+    billedItems: OrderItem[],
+  ) => {
+    const lines: MeasurementLine[] = billedItems.flatMap((it) => {
+      const m = itemMeasurements[it.id];
+      return m && hasMeasurementData(m)
+        ? [{ ...m, item_name: it.name, price: Number(it.price) || 0, qty: Number(it.qty) || 1 }]
+        : [];
+    });
+    if (lines.length === 0) return;
+    try {
+      unwrap(await createMeasurementOrder({
+        invoice_no: invoiceNo,
+        order_kind: kind,
+        customer_name: customerName.trim() || "Guest",
+        phone: customerPhone,
+        address: customerAddress.trim(),
+        items: lines,
+      }));
+      setMeasurementsRefresh((n) => n + 1);
+    } catch (e) {
+      console.error("Saving measurements failed:", e);
+      toast.error(`Bill saved, but its measurements could not be saved: ${(e as Error)?.message || "unknown error"}`);
+    }
   };
 
   const updateItem = (id: string, field: keyof OrderItem, value: any) => {
@@ -1294,6 +1333,7 @@ export default function POSBilling() {
   useHardwareBarcodeScanner({ enabled: activeTab !== "billing", onScan: handleOffTabScan });
 
   const clearOrder = () => {
+    setItemMeasurements({});
     setItems([
       { id: Math.random().toString(), name: "", desc: "", price: 0, qty: 1 },
     ]);
@@ -1855,6 +1895,8 @@ export default function POSBilling() {
         })),
       });
 
+      await saveBillMeasurements(advId, "ADVANCE", items);
+
       // Capture receipt details before clearing the form.
       const receiptCustomerName = customerName || "Guest";
       const receiptCustomerPhone = customerPhone;
@@ -1873,6 +1915,7 @@ export default function POSBilling() {
       const receiptGstAmount = applyGST ? Number(gstAmount) || 0 : 0;
 
       // Reset billing form.
+      setItemMeasurements({});
       setItems([{ id: "1", name: "", desc: "", price: 0, qty: 1 }]);
       setCustomerName("");
       setCustomerPhone("");
@@ -2269,6 +2312,8 @@ export default function POSBilling() {
         couponDiscountAmount: localTotals.couponDiscount,
       });
 
+      await saveBillMeasurements(newOrderId, "INVOICE", itemsToSave);
+
       // Construct mappedOrder directly in memory to respond with ZERO blocking delay
       const mappedOrder: any = normalizeOrder({
         id: dbUuid || newOrderId,
@@ -2351,6 +2396,7 @@ export default function POSBilling() {
       setUpiVia("Counter QR");
       setCreditDueDate("");
       setCustomOrderDate(new Date().toISOString().split("T")[0]);
+      setItemMeasurements({});
       setItems([{ id: "1", name: "", desc: "", price: 0, qty: 1 }]);
       setDiscountValue(0);
       setDeliveryFee(0);
@@ -4491,6 +4537,22 @@ export default function POSBilling() {
               <History className="w-5 h-5 shrink-0" />
               Order History
             </button>
+            <button
+              onClick={() => {
+                setActiveTab("measurements");
+                setCompletedBillData(null);
+                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
+                activeTab === "measurements"
+                  ? "bg-white text-brand-dark shadow-md"
+                  : "text-white/90 hover:bg-white/20 hover:text-white"
+              }`}
+            >
+              <Ruler className="w-5 h-5 shrink-0" />
+              Measurements
+            </button>
             {role === "admin" && (
               <button
                 onClick={() => {
@@ -5442,6 +5504,22 @@ export default function POSBilling() {
 
                               {/* Trash Button */}
                               <div className="flex justify-end gap-1.5 shrink-0">
+                                <button
+                                  onClick={() => setMeasureItemId(item.id)}
+                                  className={`relative p-2 rounded-lg border transition-colors flex items-center justify-center cursor-pointer ${
+                                    Boolean(itemMeasurements[item.id])
+                                      ? "text-brand border-brand/40 bg-brand/5"
+                                      : "text-[#000000] border-black/10 hover:text-brand hover:border-brand/40"
+                                  }`}
+                                  title={Boolean(itemMeasurements[item.id]) ? "Measurements added - click to edit" : "Add Measurements"}
+                                >
+                                  <Ruler className="w-4 h-4" />
+                                  {Boolean(itemMeasurements[item.id]) && (
+                                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-brand text-white flex items-center justify-center">
+                                      <Check className="w-2.5 h-2.5" />
+                                    </span>
+                                  )}
+                                </button>
                                 <button
                                   onClick={() => removeItem(item.id)}
                                   className="text-[#000000] hover:text-brand-dark hover:bg-[#F4F4F5] p-2 rounded-lg border border-black/10 hover:border-transparent transition-colors flex items-center justify-center cursor-pointer"
@@ -9795,6 +9873,32 @@ export default function POSBilling() {
           <div className="max-w-7xl mx-auto w-full pb-8">
             <Birthdays />
           </div>
+        )}
+
+        {/* MEASUREMENTS TAB */}
+        {activeTab === "measurements" && (
+          <div className="max-w-7xl mx-auto w-full pb-8">
+            <Measurements canDelete={role === "admin"} refreshKey={measurementsRefresh} />
+          </div>
+        )}
+
+        {measureItemId && (
+          <MeasurementModal
+            itemName={items.find((i) => i.id === measureItemId)?.name || ""}
+            initial={itemMeasurements[measureItemId] ?? emptyItemMeasurement()}
+            hasDraft={Boolean(itemMeasurements[measureItemId])}
+            onClose={() => setMeasureItemId(null)}
+            onSave={(m) => {
+              const id = measureItemId;
+              setItemMeasurements((prev) => ({ ...prev, [id]: m }));
+              setMeasureItemId(null);
+            }}
+            onRemove={() => {
+              const id = measureItemId;
+              setItemMeasurements(({ [id]: _dropped, ...rest }) => rest);
+              setMeasureItemId(null);
+            }}
+          />
         )}
 
         {/* OUTSTANDING CREDITS TAB */}

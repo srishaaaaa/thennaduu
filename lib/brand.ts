@@ -53,8 +53,8 @@ Please share the payment screenshot once done. 🙏`
 
 /** Fallback used before settings load. */
 export const DEFAULT_SHOP_PROFILE: ShopProfile = {
-  name: 'Thenn Nadu Tailoring',
-  ownerName: 'Thenn Nadu Legacy',
+  name: 'Thennadu Tailoring',
+  ownerName: 'Thennadu Legacy',
   businessType: 'Textiles | Tailoring | Timeless Style',
   phone: '+60164091130',
   shopContact: '+60164091130',
@@ -63,7 +63,7 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
   instagramId: 'thenn_nadu',
   logoUrl: '/logo.png',
   upiId: '',
-  upiPayeeName: 'Thenn Nadu Tailoring',
+  upiPayeeName: 'Thennadu Tailoring',
   gpayNumber: '+60164091130',
   upiMessage: DEFAULT_UPI_MESSAGE,
   upiQrMinutes: 2,
@@ -77,7 +77,7 @@ export const DEFAULT_SHOP_PROFILE: ShopProfile = {
 export const DEFAULT_LOGO = '/logo.png'
 
 export const DEFAULT_INVOICE_TERMS: string[] = [
-  "Thank you for choosing Thenn Nadu Tailoring.",
+  "Thank you for choosing Thennadu Tailoring.",
   "Please carry this receipt when collecting your order.",
 ];
 

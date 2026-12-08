@@ -15,7 +15,7 @@ export const OFFICIAL_COURSE_CATEGORIES = ['ALL'] as const;
 export type OfficialCourseCategory = (typeof OFFICIAL_COURSE_CATEGORIES)[number];
 
 /**
- * Built-in starter catalogue. Intentionally empty: Thenn Nadu Tailoring manages its
+ * Built-in starter catalogue. Intentionally empty: Thennadu Tailoring manages its
  * products in Inventory (Supabase). The old HM Boutique course list was removed.
  */
 export const BROCHURE_CATALOGUE_ITEMS: CatalogItem[] = [];

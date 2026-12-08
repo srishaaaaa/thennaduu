@@ -1,7 +1,7 @@
 {
-  "name": "Thenn Nadu Tailoring - POS",
-  "short_name": "Thenn Nadu Tailoring",
-  "description": "Thenn Nadu Tailoring Point of Sale, Billing & Store Management",
+  "name": "Thennadu Tailoring - POS",
+  "short_name": "Thennadu Tailoring",
+  "description": "Thennadu Tailoring Point of Sale, Billing & Store Management",
   "start_url": "/pos",
   "display": "standalone",
   "background_color": "#FFF7EE",

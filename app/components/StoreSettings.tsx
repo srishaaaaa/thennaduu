@@ -491,7 +491,7 @@ export default function StoreSettings({ productsCount = 221, categoriesList = []
                 className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-xs font-semibold text-black outline-none transition-colors focus:border-[#C9A063] focus:ring-2 focus:ring-[#C9A063]/25"
                 value={form.name}
                 onChange={e => set('name', e.target.value)}
-                placeholder="Thenn Nadu Tailoring"
+                placeholder="Thennadu Tailoring"
               />
             </Field>
 

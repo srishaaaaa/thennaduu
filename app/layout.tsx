@@ -38,13 +38,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Thenn Nadu Tailoring - POS",
-  description: "Thenn Nadu Tailoring Billing, Inventory & Store Management",
+  title: "Thennadu Tailoring - POS",
+  description: "Thennadu Tailoring Billing, Inventory & Store Management",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Thenn Nadu Tailoring",
+    title: "Thennadu Tailoring",
   },
   icons: {
     icon: "/icon.png",
@@ -68,7 +68,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.json" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Thenn Nadu Tailoring" />
+        <meta name="apple-mobile-web-app-title" content="Thennadu Tailoring" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
       <body className="min-h-full flex flex-col bg-brand-tint text-[#111111]">
