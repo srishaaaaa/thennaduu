@@ -25,6 +25,9 @@ export interface EditableBill {
   items: EditItem[];
   deliveryFee: number;
   manualDiscount: number;
+  /** How the manual discount was entered: a flat RM amount or a percentage of the subtotal */
+  discountType: 'FIXED' | 'PERCENT';
+  discountValue: number;
   couponDiscount: number;
   isGst: boolean;
   gstPercentage: number;
@@ -47,7 +50,12 @@ export interface BillEdit {
   address: string;
   items: EditItem[];
   deliveryFee: number;
+  /** The value typed in: RM when discountType is FIXED, a percentage when PERCENT */
   manualDiscount: number;
+  discountType: 'FIXED' | 'PERCENT';
+  isGst: boolean;
+  gstPercentage: number;
+  taxMode: 'exclusive' | 'inclusive';
   mode: MethodCode | 'SPLIT';
   splitFirst: number;
   splitSecond: number;
@@ -75,14 +83,17 @@ export function storedItems(raw: unknown): EditItem[] {
 }
 
 export function editTotals(
-  bill: Pick<EditableBill, 'isGst' | 'gstPercentage' | 'taxMode' | 'couponDiscount'>,
+  bill: Pick<EditableBill, 'isGst' | 'gstPercentage' | 'taxMode' | 'couponDiscount'> & { discountType?: 'FIXED' | 'PERCENT' },
   items: EditItem[],
   deliveryFee: number,
-  manualDiscount: number,
+  discountValue: number,
 ) {
+  const percent = bill.discountType === 'PERCENT';
   return calculateBillTotals({
     items: items.map((i) => ({ price: i.base_price, quantity: i.quantity })),
-    manualDiscount: r2(manualDiscount),
+    ...(percent
+      ? { discountType: 'PERCENT', discountValue: Math.min(100, Math.max(0, Number(discountValue) || 0)) }
+      : { manualDiscount: r2(discountValue) }),
     couponDiscount: bill.couponDiscount,
     isGst: bill.isGst,
     gstPercentage: bill.isGst ? bill.gstPercentage : 0,
@@ -103,6 +114,8 @@ export function toEditableBill(row: any): EditableBill {
   const deliveryFee = r2(row.delivery_charge ?? row.delivery_fee);
   const couponDiscount = r2(meta.couponDiscount);
   const manualDiscount = r2(meta.manualDiscount ?? r2(row.discount_amount) - couponDiscount);
+  const discountType: 'FIXED' | 'PERCENT' = String(row.manual_discount_type || '').toLowerCase() === 'percent' ? 'PERCENT' : 'FIXED';
+  const discountValue = discountType === 'PERCENT' ? Number(row.manual_discount_value) || 0 : manualDiscount;
   const savedMode = normalizeMode(row.payment_mode || row.payment_method);
   const method = savedMode === 'SPLIT' || METHOD_CODES.includes(savedMode as MethodCode) ? (savedMode as MethodCode | 'SPLIT') : 'OTHER';
   const taxMode = calculateBillTotals({
@@ -125,6 +138,8 @@ export function toEditableBill(row: any): EditableBill {
     items,
     deliveryFee,
     manualDiscount,
+    discountType,
+    discountValue,
     couponDiscount,
     isGst,
     gstPercentage,

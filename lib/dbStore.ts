@@ -1349,7 +1349,16 @@ export const dbStore = {
     if (!bill.locked) {
       const items = edit.items.filter((i) => i.name.trim() && i.quantity > 0);
       if (items.length === 0) throw new Error('A bill needs at least one item.');
-      const totals = editTotals(bill, items, edit.deliveryFee, edit.manualDiscount);
+      const gstOn = Boolean(edit.isGst);
+      const gstRate = gstOn ? Math.min(100, Math.max(0, Number(edit.gstPercentage) || 0)) : 0;
+      const taxMode = edit.taxMode === 'exclusive' ? 'exclusive' : 'inclusive';
+      const discountType = edit.discountType === 'PERCENT' ? 'PERCENT' : 'FIXED';
+      const totals = editTotals(
+        { isGst: gstOn, gstPercentage: gstRate, taxMode, couponDiscount: bill.couponDiscount, discountType },
+        items,
+        edit.deliveryFee,
+        edit.manualDiscount,
+      );
       const total = totals.grandTotal;
       const isSplit = edit.mode === 'SPLIT';
       if (isSplit && Math.abs(total - edit.splitFirst - edit.splitSecond) > 0.004) {
@@ -1361,10 +1370,10 @@ export const dbStore = {
         cash: isSplit ? edit.splitFirst : undefined,
         gpay: isSplit ? edit.splitSecond : undefined,
         splitMethods: isSplit ? readPair(edit.splitMethods) : undefined,
-        gstPercentage: bill.isGst ? bill.gstPercentage : 0,
+        gstPercentage: gstRate,
         manualDiscount: totals.manualDiscount,
         couponDiscount: totals.couponDiscount,
-        taxMode: bill.taxMode,
+        taxMode,
       });
       if (!isSplit) {
         delete details.cash;
@@ -1390,8 +1399,9 @@ export const dbStore = {
         total,
         discount_amount: totals.discount,
         manual_discount_amount: totals.manualDiscount,
-        manual_discount_type: 'flat',
-        manual_discount_value: totals.manualDiscount,
+        manual_discount_type: discountType === 'PERCENT' ? 'percent' : 'flat',
+        manual_discount_value: discountType === 'PERCENT' ? Number(edit.manualDiscount) || 0 : totals.manualDiscount,
+        gst_enabled: gstOn,
         total_gst: totals.gstAmount,
         gst_amount: totals.gstAmount,
         delivery_charge: totals.deliveryFee,

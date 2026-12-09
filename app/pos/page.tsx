@@ -48,6 +48,7 @@ import {
   Pencil,
   Boxes,
   Gift,
+  CalendarCheck,
   Smartphone,
   Check,
   Ruler,
@@ -116,6 +117,7 @@ import LowStockAlarmModal from "@/app/components/LowStockAlarmModal";
 import StockAdjustmentModal from "@/app/components/StockAdjustmentModal";
 import StockMovements from "@/app/components/StockMovements";
 import Birthdays from "@/app/components/Birthdays";
+import Attendance from "@/app/components/Attendance";
 import type { UpiVia } from "@/lib/upi";
 import { CreateBarcodeModal } from "@/app/components/barcode/CreateBarcodeModal";
 import { BarcodeScannerInput, type ScannedItemPayload } from "@/app/components/barcode/BarcodeScannerInput";
@@ -497,7 +499,7 @@ export default function POSBilling() {
 
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<
-    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "birthdays" | "outstanding_credits" | "store_settings" | "measurements"
+    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "birthdays" | "outstanding_credits" | "store_settings" | "measurements" | "attendance"
   >("billing");
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   // Measurements are drafted per billing line and only saved (with the bill) when the sale / advance order completes.
@@ -4706,6 +4708,22 @@ export default function POSBilling() {
                 Birthdays
               </button>
             )}
+            <button
+              onClick={() => {
+                setActiveTab("attendance");
+                setCompletedBillData(null);
+                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
+                activeTab === "attendance"
+                  ? "bg-white text-brand-dark shadow-md"
+                  : "text-white/90 hover:bg-white/20 hover:text-white"
+              }`}
+            >
+              <CalendarCheck className="w-5 h-5 shrink-0" />
+              Attendance
+            </button>
             {role === "admin" && (
               <button
                 onClick={() => {
@@ -9923,6 +9941,13 @@ export default function POSBilling() {
         {role === "admin" && activeTab === "birthdays" && (
           <div className="max-w-7xl mx-auto w-full pb-8">
             <Birthdays />
+          </div>
+        )}
+
+        {/* ATTENDANCE TAB */}
+        {activeTab === "attendance" && (
+          <div className="max-w-7xl mx-auto w-full pb-8">
+            <Attendance role={role === "admin" ? "admin" : "staff"} />
           </div>
         )}
 

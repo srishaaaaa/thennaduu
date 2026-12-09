@@ -52,6 +52,10 @@ export default function EditBillModal({
   const [rows, setRows] = useState<Row[]>([]);
   const [delivery, setDelivery] = useState("");
   const [discount, setDiscount] = useState("");
+  const [discountType, setDiscountType] = useState<"FIXED" | "PERCENT">("FIXED");
+  const [isGst, setIsGst] = useState(false);
+  const [taxMode, setTaxMode] = useState<"exclusive" | "inclusive">("inclusive");
+  const [gstPct, setGstPct] = useState("6");
   const [mode, setMode] = useState<MethodCode | "SPLIT">("CASH");
   const [pair, setPair] = useState<SplitPair>(["CASH", "QR"]);
   const [first, setFirst] = useState("");
@@ -75,7 +79,11 @@ export default function EditBillModal({
       setAddress(b.address);
       setRows(b.items.map((i, n) => ({ ...i, key: `r${n}` })));
       setDelivery(b.deliveryFee ? String(b.deliveryFee) : "");
-      setDiscount(b.manualDiscount ? String(b.manualDiscount) : "");
+      setDiscount(b.discountValue ? String(b.discountValue) : "");
+      setDiscountType(b.discountType);
+      setIsGst(b.isGst);
+      setTaxMode(b.taxMode);
+      setGstPct(String(b.gstPercentage || 6));
       setMode(b.mode);
       setPair(b.splitMethods);
       setFirst(b.mode === "SPLIT" ? String(b.splitFirst) : "");
@@ -89,7 +97,9 @@ export default function EditBillModal({
   }, [orderId]);
 
   const locked = Boolean(bill?.locked);
-  const totals = bill ? editTotals(bill, rows, num(delivery), num(discount)) : null;
+  const totals = bill
+    ? editTotals({ isGst, gstPercentage: num(gstPct), taxMode, couponDiscount: bill.couponDiscount, discountType }, rows, num(delivery), num(discount))
+    : null;
   const total = bill ? (locked ? bill.total : totals!.grandTotal) : 0;
   const splitDiff = Math.round((total - num(first) - num(second)) * 100) / 100;
 
@@ -139,6 +149,10 @@ export default function EditBillModal({
       items: rows.map(({ key: _key, ...item }) => item),
       deliveryFee: num(delivery),
       manualDiscount: num(discount),
+      discountType,
+      isGst,
+      gstPercentage: num(gstPct),
+      taxMode,
       mode,
       splitFirst: num(first),
       splitSecond: num(second),
@@ -242,12 +256,47 @@ export default function EditBillModal({
                     <Section title="Charges">
                       <div className="grid grid-cols-2 gap-2">
                         <div><label className={label}>Delivery (RM)</label><input type="number" min="0" className={`${field} text-right`} value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="0" /></div>
-                        <div><label className={label}>Discount (RM)</label><input type="number" min="0" className={`${field} text-right`} value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" /></div>
+                        <div>
+                          <label className={label}>Manual discount</label>
+                          <div className="flex gap-1.5">
+                            <div className="w-[68px] shrink-0">
+                              <select aria-label="Discount type" className={`${field} cursor-pointer`} value={discountType} onChange={(e) => setDiscountType(e.target.value as "FIXED" | "PERCENT")}>
+                                <option value="FIXED">RM</option>
+                                <option value="PERCENT">%</option>
+                              </select>
+                            </div>
+                            <input type="number" min="0" max={discountType === "PERCENT" ? 100 : undefined} className={`${field} text-right`} value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" />
+                          </div>
+                        </div>
                       </div>
+                      {bill.couponDiscount > 0 && (
+                        <p className="mt-1.5 text-[10px] font-semibold text-black/50">Coupon discount of {money(bill.couponDiscount)} stays as billed.</p>
+                      )}
+                      <div className="mt-2 grid grid-cols-2 rounded-xl border border-black/10 bg-white p-1 gap-1">
+                        {([[false, "Non-SST bill"], [true, "SST invoice"]] as [boolean, string][]).map(([on, text]) => (
+                          <button key={text} type="button" onClick={() => setIsGst(on)} className={`h-8 rounded-lg text-[10px] font-black uppercase cursor-pointer ${isGst === on ? "bg-brand text-white" : "text-black hover:bg-black/5"}`}>{text}</button>
+                        ))}
+                      </div>
+                      {isGst && (
+                        <div className="mt-2 space-y-2 rounded-xl border border-black/10 bg-[#FAFAFA] p-2">
+                          <div className="grid grid-cols-2 rounded-lg border border-black/10 bg-white p-1 gap-1">
+                            {([["exclusive", "Exclusive (+SST)"], ["inclusive", "Inclusive (tax incl.)"]] as ["exclusive" | "inclusive", string][]).map(([m, text]) => (
+                              <button key={m} type="button" onClick={() => setTaxMode(m)} className={`h-8 rounded-md text-[10px] font-black uppercase cursor-pointer ${taxMode === m ? "bg-brand text-white" : "text-black hover:bg-black/5"}`}>{text}</button>
+                            ))}
+                          </div>
+                          <div className="flex items-center justify-between gap-3">
+                            <label className={`${label} mb-0`}>SST rate</label>
+                            <div className="flex items-center gap-1.5">
+                              <input type="number" min="0" max="100" step="0.01" className={`${field} w-20 text-right`} value={gstPct} onChange={(e) => setGstPct(e.target.value)} />
+                              <span className="text-xs font-black">%</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </Section>
 
                     <Section title="Payment">
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-1.5">
                         {([...METHOD_CODES, "SPLIT"] as (MethodCode | "SPLIT")[]).map((m) => (
                           <button key={m} type="button" onClick={() => setMode(m)} className={`min-h-8 px-1 rounded-lg text-[10px] font-black uppercase border-2 cursor-pointer ${mode === m ? "bg-brand text-white border-brand" : "bg-white text-black border-black/10 hover:border-black/25"}`}>
                             {methodLabel(m)}
