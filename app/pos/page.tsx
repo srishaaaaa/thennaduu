@@ -6,12 +6,6 @@ import DateParts from "@/app/components/DateParts";
 import { summarizeCashflow, dedupeAdvance, allocatePayment } from "@/lib/paymentSplit";
 import { METHOD_CODES, PAYMENT_METHODS, methodLabel, normalizeMode, readPair, splitLabel, DEFAULT_SPLIT, type PaymentMode, type SettleMode, type SplitPair } from "@/lib/paymentMethods";
 import SplitMethodPicker from "@/app/components/SplitMethodPicker";
-import { useLoyaltyBilling, FREE_GIFT } from "@/app/components/loyalty/useLoyaltyBilling";
-import LoyaltyPanel from "@/app/components/loyalty/LoyaltyPanel";
-import MembershipPanel, { type BillRow } from "@/app/components/loyalty/MembershipPanel";
-import type { DatedSalesBill } from "@/app/components/loyalty/MembershipAnalytics";
-import { FeeDuePopup } from "@/app/components/loyalty/FeeAlerts";
-import { waLink as memberWaLink } from "@/lib/membershipMessages";
 import EditBillModal from "@/app/components/EditBillModal";
 import { buildPaymentRows, paymentModeLabel, advancePaymentSummary, upiViaOf } from "@/lib/paymentRows";
 import ExpenseCategoryManager, { type CategoryChanges } from "@/app/components/ExpenseCategoryManager";
@@ -81,7 +75,6 @@ import {
   BarChart3,
   CheckCircle2,
 } from "lucide-react";
-import { Award, IdCard } from "lucide-react";
 import {
   verifyPasscode,
   setAdvanceDeliveryDate,
@@ -277,11 +270,6 @@ type CompletedOrder = {
   cashReceived: number;
   splitCash?: number;
   splitGpay?: number;
-  loyaltyDiscount?: number;
-  membershipFee?: number;
-  member_no?: string | null;
-  member_plan?: string | null;
-  member_event?: string | null;
   split_methods?: SplitPair | null;
   settle_methods?: SplitPair | null;
   advance_methods?: SplitPair | null;
@@ -509,7 +497,7 @@ export default function POSBilling() {
 
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<
-    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "birthdays" | "outstanding_credits" | "store_settings" | "measurements" | "loyalty" | "membership"
+    "billing" | "orders" | "analytics" | "inventory" | "expenses" | "advance" | "coupons" | "birthdays" | "outstanding_credits" | "store_settings" | "measurements"
   >("billing");
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   // Measurements are drafted per billing line and only saved (with the bill) when the sale / advance order completes.
@@ -919,11 +907,6 @@ export default function POSBilling() {
             split_methods: (o as any).split_methods ?? null,
             settle_methods: (o as any).settle_methods ?? null,
             advance_methods: (o as any).advance_methods ?? null,
-            loyaltyDiscount: Number((o as any).loyaltyDiscount) || 0,
-            membershipFee: Number((o as any).membershipFee) || 0,
-            member_no: (o as any).member_no ?? null,
-            member_plan: (o as any).member_plan ?? null,
-            member_event: (o as any).member_event ?? null,
             settle_cash: Number((o as any).settle_cash) || 0,
             settle_gpay: Number((o as any).settle_gpay) || 0,
             advance_cash: Number((o as any).advance_cash) || 0,
@@ -968,7 +951,6 @@ export default function POSBilling() {
   const [selectedOrder, setSelectedOrder] = useState<CompletedOrder | null>(
     null,
   );
-  const [memberMessage, setMemberMessage] = useState<{ phone: string; text: string } | null>(null);
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [newCatName, setNewCatName] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
@@ -1692,42 +1674,8 @@ export default function POSBilling() {
     setCatalog((prev) => prev.filter((c) => c.id !== id));
   };
 
-  // Loyalty and membership for the customer on the bill
-  const memberBills: BillRow[] = orders.map((o: any) => ({
-    id: String(o.id), name: o.customerName, phone: localPhone(o.customerPhone), subtotal: Number(o.subtotal) || 0,
-    discount: Number(o.discount) || 0, completed: o.status === "Completed", date: o.date, total: Number(o.grandTotal) || 0, refund: 0,
-  }));
-  const memberSales: DatedSalesBill[] = orders.map((o: any) => ({
-    phone: localPhone(o.customerPhone), total: Number(o.grandTotal) || 0, discount: Number(o.discount) || 0,
-    memberNo: o.member_no ?? null, loyaltyDiscount: Number(o.loyaltyDiscount) || 0, date: o.date,
-  }));
-  const loyaltyCatalog = catalog.map((c) => ({ productId: String(c.productId || c.id), name: c.name, category: c.category || "" }));
-  const loyalty = useLoyaltyBilling<OrderItem>({
-    ready: Boolean(role),
-    paid: paymentMode !== "CREDIT" && !showAdvanceSaveModal,
-    phone: customerPhone,
-    name: customerName,
-    items,
-    setItems,
-    subtotal: items.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 0), 0),
-    discountType,
-    discountValue: Number(discountValue) || 0,
-    setDiscountType,
-    setDiscountValue,
-    couponDiscount: appliedCoupon ? Number(appliedCoupon.discountAmount) || 0 : 0,
-    clearCoupon: () => {
-      setAppliedCoupon(null);
-      setCouponCodeInput("");
-      setCouponValidationMessage(null);
-    },
-    catalog: loyaltyCatalog,
-    bills: memberBills,
-  });
-
   const currentBillTotals = calculateBillTotals({
     items,
-    loyaltyDiscount: loyalty.loyaltyDiscount,
-    membershipFee: loyalty.membershipFee,
     discountType: discountType === "percent" ? "PERCENT" : "FIXED",
     discountValue: Number(discountValue) || 0,
     couponDiscount: appliedCoupon ? Number(appliedCoupon.discountAmount) || 0 : 0,
@@ -2258,7 +2206,7 @@ export default function POSBilling() {
         !i.name ||
         i.name.trim() === "" ||
         i.price === undefined ||
-        (i.price <= 0 && i.desc !== FREE_GIFT),
+        i.price <= 0,
     );
 
     if (hasInvalidItem || items.length === 0) {
@@ -2267,17 +2215,10 @@ export default function POSBilling() {
       );
       return null;
     }
-    const loyaltyProblem = loyalty.problem();
-    if (loyaltyProblem) {
-      alert(loyaltyProblem);
-      return null;
-    }
     const itemsToSave = items;
 
     const localTotals = calculateBillTotals({
       items: itemsToSave,
-      loyaltyDiscount: loyalty.loyaltyDiscount,
-      membershipFee: loyalty.membershipFee,
       discountType: discountType === "percent" ? "PERCENT" : "FIXED",
       discountValue: Number(discountValue) || 0,
       couponDiscount: appliedCoupon ? Number(appliedCoupon.discountAmount) || 0 : 0,
@@ -2393,10 +2334,7 @@ export default function POSBilling() {
         taxMode,
         manualDiscountAmount: localTotals.manualDiscount,
         couponDiscountAmount: localTotals.couponDiscount,
-        loyaltyDiscount: localTotals.loyaltyDiscount,
-        membership: loyalty.billFields.membership,
       });
-      const loyaltyResult = await loyalty.afterSave(newOrderId, customerName);
 
       await saveBillMeasurements(newOrderId, "INVOICE", itemsToSave);
 
@@ -2430,9 +2368,6 @@ export default function POSBilling() {
         discount_amount: Number(localCalculatedDiscount) || 0,
         manualDiscount: localTotals.manualDiscount,
         couponDiscount: localTotals.couponDiscount,
-        loyaltyDiscount: localTotals.loyaltyDiscount,
-        membershipFee: localTotals.membershipFee,
-        ...(loyalty.billFields.membership || {}),
         tax_mode: taxMode,
         split_cash: splitCashVal,
         split_gpay: splitGpayVal,
@@ -2472,9 +2407,6 @@ export default function POSBilling() {
       setOrders((prev) => [mappedOrder, ...prev]);
       // Show the Bill Generated popup only; its View button opens the invoice preview.
       setCompletedBillData(mappedOrder as any);
-      if (loyaltyResult.note) toast.success(loyaltyResult.note);
-      setMemberMessage(loyaltyResult.message);
-      loyalty.reset();
 
       // Non-blocking sync with backend database in the background
       fetchProducts()
@@ -2571,12 +2503,6 @@ export default function POSBilling() {
       message += `SST @ ${orderTotals.gstPercent}% (${gstExcl ? "added" : "included"}): ${gstExcl ? "+" : ""}RM${orderTotals.gstAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     }
 
-    if (orderTotals.loyaltyDiscount > 0) {
-      message += `(includes loyalty points: -RM${orderTotals.loyaltyDiscount.toFixed(2)})\n`;
-    }
-    if (orderTotals.membershipFee > 0) {
-      message += `Membership Fee: RM${orderTotals.membershipFee.toFixed(2)}\n`;
-    }
     if (orderTotals.deliveryFee > 0) {
       message += `Delivery Fee: RM${orderTotals.deliveryFee.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     }
@@ -4762,38 +4688,6 @@ export default function POSBilling() {
                 Coupons
               </button>
             )}
-            <button
-              onClick={() => {
-                setActiveTab("loyalty");
-                setCompletedBillData(null);
-                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
-                window.scrollTo({ top: 0, behavior: "instant" });
-              }}
-              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
-                activeTab === "loyalty"
-                  ? "bg-white text-brand-dark shadow-md"
-                  : "text-white/90 hover:bg-white/20 hover:text-white"
-              }`}
-            >
-              <Award className="w-5 h-5 shrink-0" />
-              Loyalty
-            </button>
-            <button
-              onClick={() => {
-                setActiveTab("membership");
-                setCompletedBillData(null);
-                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
-                window.scrollTo({ top: 0, behavior: "instant" });
-              }}
-              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${
-                activeTab === "membership"
-                  ? "bg-white text-brand-dark shadow-md"
-                  : "text-white/90 hover:bg-white/20 hover:text-white"
-              }`}
-            >
-              <IdCard className="w-5 h-5 shrink-0" />
-              Membership
-            </button>
             {role === "admin" && (
               <button
                 onClick={() => {
@@ -5791,9 +5685,6 @@ export default function POSBilling() {
                         </div>
                       </div>
 
-                      {/* Loyalty and membership */}
-                      {loyalty.panel}
-
                       {/* Coupon Discount Section */}
                       <div>
                         <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-[0.1em] mb-1.5 flex items-center justify-between">
@@ -5874,19 +5765,6 @@ export default function POSBilling() {
                             <span className="font-bold font-mono">
                               -RM{appliedCoupon.discountAmount.toFixed(2)}
                             </span>
-                          </div>
-                        )}
-
-                        {loyalty.loyaltyDiscount > 0 && (
-                          <div className="flex justify-between items-center text-xs font-semibold text-emerald-700">
-                            <span>Loyalty points</span>
-                            <span className="font-bold font-mono">-RM{loyalty.loyaltyDiscount.toFixed(2)}</span>
-                          </div>
-                        )}
-                        {loyalty.membershipFee > 0 && (
-                          <div className="flex justify-between items-center text-xs font-semibold">
-                            <span>Membership fee</span>
-                            <span className="font-bold font-mono">RM{loyalty.membershipFee.toFixed(2)}</span>
                           </div>
                         )}
 
@@ -10049,29 +9927,6 @@ export default function POSBilling() {
         )}
 
         {/* MEASUREMENTS TAB */}
-        {activeTab === "loyalty" && <LoyaltyPanel admin={role === "admin"} />}
-        {activeTab === "membership" && (
-          <MembershipPanel
-            shop={BRAND_EN}
-            admin={role === "admin"}
-            data={loyalty.mship}
-            setData={loyalty.setMship}
-            bills={memberBills}
-            sales={memberSales}
-            categories={[...new Set(loyaltyCatalog.map((c) => c.category).filter(Boolean))].sort()}
-            productNames={[...new Set(loyaltyCatalog.map((c) => c.name).filter(Boolean))].sort()}
-          />
-        )}
-        {role && <FeeDuePopup data={loyalty.mship} setData={loyalty.setMship} upi={null} shop={BRAND_EN} onOpenMembership={() => setActiveTab("membership")} />}
-        {memberMessage && (
-          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 rounded-xl border border-black/10 bg-white p-2 shadow-2xl">
-            <a href={memberWaLink(memberMessage.phone, memberMessage.text)} target="_blank" rel="noopener noreferrer" onClick={() => setMemberMessage(null)} className="px-4 py-2 rounded-lg bg-[#10B981] text-white text-xs font-black uppercase tracking-wider">
-              Send membership message on WhatsApp
-            </a>
-            <button type="button" onClick={() => setMemberMessage(null)} className="px-3 py-2 text-xs font-bold cursor-pointer">Close</button>
-          </div>
-        )}
-
         {activeTab === "measurements" && (
           <div className="max-w-7xl mx-auto w-full pb-8">
             <Measurements canDelete={role === "admin"} refreshKey={measurementsRefresh} />

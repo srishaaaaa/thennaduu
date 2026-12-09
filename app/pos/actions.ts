@@ -237,8 +237,6 @@ export async function orderIdExists(id: string): Promise<boolean> {
 }
 
 export async function submitOrder(payload: {
-  loyaltyDiscount?: number;
-  membership?: Record<string, any> | null;
   orderId: string;
   customerName: string;
   customerPhone: string;

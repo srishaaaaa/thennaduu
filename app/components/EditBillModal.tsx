@@ -187,7 +187,7 @@ export default function EditBillModal({
 
                 {locked ? (
                   <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">
-                    This is a credit, advance, loyalty or membership bill, so its items, charges and payment are locked.
+                    This bill was paid in stages (credit or advance), so its items, charges and payment are locked.
                   </p>
                 ) : (
                   <Section title="Add product">

@@ -56,19 +56,7 @@ export default function InvoiceTotalsBlock({
       )}
 
       {/* Fallback discount if neither manual nor coupon split is separate but total discount > 0 */}
-      {totals.loyaltyDiscount > 0 && (
-        <div className="flex justify-between items-center">
-          <span>Loyalty points</span>
-          <span className="font-mono">-RM{formatINR(totals.loyaltyDiscount)}</span>
-        </div>
-      )}
-      {totals.membershipFee > 0 && (
-        <div className="flex justify-between items-center">
-          <span>Membership fee</span>
-          <span className="font-mono">RM{formatINR(totals.membershipFee)}</span>
-        </div>
-      )}
-      {totals.manualDiscount === 0 && totals.couponDiscount === 0 && totals.loyaltyDiscount === 0 && totals.discount > 0 && (
+      {totals.manualDiscount === 0 && totals.couponDiscount === 0 && totals.discount > 0 && (
         <div className="flex justify-between items-center text-[#111111]">
           <span className="font-medium">Discount</span>
           <span className="font-mono font-medium tabular-nums whitespace-nowrap">

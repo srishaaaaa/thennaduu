@@ -276,10 +276,7 @@ export default function PrintableReceipt({ order, paper, size }: PrintableReceip
         {row(`Items: ${lines.length}   Qty: ${itemCount}`, money(totals.subtotal))}
         {totals.manualDiscount > 0 && row(`Discount${totals.discountType === "PERCENT" && totals.discountValue > 0 ? ` (${totals.discountValue}%)` : ""}`, `-${money(totals.manualDiscount)}`)}
         {totals.couponDiscount > 0 && row(`Coupon${(order as any).coupon_code ? ` ${(order as any).coupon_code}` : ""}`, `-${money(totals.couponDiscount)}`)}
-        {totals.discount > 0 && totals.manualDiscount === 0 && totals.couponDiscount === 0 && totals.loyaltyDiscount === 0 && row("Discount", `-${money(totals.discount)}`)}
-        {totals.loyaltyDiscount > 0 && row("Loyalty points", `-${money(totals.loyaltyDiscount)}`)}
-        {totals.membershipFee > 0 && row("Membership fee", money(totals.membershipFee))}
-        {(order as any).member_no && row("Member", `${(order as any).member_no}`)}
+        {totals.discount > 0 && totals.manualDiscount === 0 && totals.couponDiscount === 0 && row("Discount", `-${money(totals.discount)}`)}
         {totals.gstAmount > 0 && (
           <>
           </>

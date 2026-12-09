@@ -1524,8 +1524,6 @@ export const dbStore = {
     advanceGpay?: number;
     settlePayment?: { mode: SettleMode; cash: number; gpay: number; amount: number; at?: string; methods?: SplitPair };
     upiVia?: string | null;
-    loyaltyDiscount?: number;
-    membership?: Record<string, any> | null;
     remarks?: string | null;
     referenceNumber?: string | null;
     creditDueDate?: string | null;
@@ -1599,8 +1597,6 @@ export const dbStore = {
             splitMethods: payload.paymentMode === 'SPLIT' ? readPair(payload.splitMethods) : undefined,
             advanceMethods: payload.advanceMethods,
             settle: payload.settlePayment,
-            loyaltyDiscount: payload.loyaltyDiscount,
-            membership: payload.membership,
             upiVia: payload.paymentMode === 'QR' || (payload.paymentMode === 'SPLIT' && Number(payload.splitGpay) > 0)
               ? payload.upiVia || undefined
               : undefined,
@@ -1612,8 +1608,6 @@ export const dbStore = {
           is_credit: isCredit,
           credit_status: isCredit ? 'outstanding' : null,
           created_at: createdAtIso,
-          // member discount and fee also go to their own columns, for membership reports
-          ...(payload.membership || {}),
         };
 
         let { data, error } = await supabase
