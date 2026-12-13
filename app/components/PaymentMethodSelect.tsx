@@ -26,7 +26,7 @@ export default function PaymentMethodSelect<T extends string>({
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number; maxH: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; width: number; top: number; maxH: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -37,17 +37,15 @@ export default function PaymentMethodSelect<T extends string>({
   const label = (m: string) => (m === "CREDIT" ? "Credit (pay later)" : m === "SPLIT" ? "Split (two methods)" : methodLabel(m));
   const isCredit = value === ("CREDIT" as T);
 
+  const wantH = () => Math.min(340, 44 + flat.length * 38);
+  // The list always opens below the box.
   const place = () => {
     const r = btn.current?.getBoundingClientRect();
     if (!r) return;
     const below = window.innerHeight - r.bottom - 12;
-    const above = r.top - 12;
-    const want = Math.min(340, 44 + flat.length * 38);
-    if (below >= want || below >= above) {
-      setPos({ left: r.left, width: r.width, top: r.bottom + 6, maxH: Math.max(160, below) });
-    } else {
-      setPos({ left: r.left, width: r.width, bottom: window.innerHeight - r.top + 6, maxH: Math.max(160, above) });
-    }
+    const width = Math.max(r.width, 220);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+    setPos({ left, width, top: r.bottom + 6, maxH: Math.max(120, below) });
   };
 
   useLayoutEffect(() => {
@@ -80,6 +78,11 @@ export default function PaymentMethodSelect<T extends string>({
   }, [open, active]);
 
   const openMenu = () => {
+    // Not enough room below: scroll the box up first so the list fits underneath.
+    const r = btn.current?.getBoundingClientRect();
+    if (r && window.innerHeight - r.bottom - 12 < wantH()) {
+      btn.current?.scrollIntoView({ block: "start", behavior: "instant" as ScrollBehavior });
+    }
     setActive(Math.max(0, flat.indexOf(value)));
     setOpen(true);
   };
@@ -151,8 +154,8 @@ export default function PaymentMethodSelect<T extends string>({
         aria-label={ariaLabel}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKey}
-        className={`w-full flex items-center justify-between gap-3 border font-bold cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-brand/25 ${
-          size === "sm" ? "h-9 rounded-lg px-3 text-xs" : "h-11 rounded-xl px-3.5 text-sm"
+        className={`w-full max-w-[16rem] flex items-center justify-between gap-3 border font-bold cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-brand/25 ${
+          size === "sm" ? "h-8 rounded-lg px-3 text-xs" : "h-10 rounded-lg px-3.5 text-sm"
         } ${
           isCredit
             ? "bg-amber-50 border-amber-300 text-amber-900"
@@ -171,7 +174,7 @@ export default function PaymentMethodSelect<T extends string>({
             role="listbox"
             aria-label={ariaLabel}
             onKeyDown={onKey}
-            style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: Math.min(340, pos.maxH) }}
+            style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, maxHeight: Math.min(340, pos.maxH) }}
             className="z-[1000] overflow-y-auto rounded-xl border border-black/10 bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.3)]"
           >
             {(split.length > 0 || later.length > 0) && heading("Pay now")}
