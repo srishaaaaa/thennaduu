@@ -5899,35 +5899,39 @@ export default function POSBilling() {
                         <span className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider">
                           Financial Option
                         </span>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {POS_PAYMENT_MODES.map((mode) => (
-                            <button
-                              key={mode}
-                              type="button"
-                              style={mode === "CREDIT" ? { gridColumn: "1 / -1" } : undefined}
-                              onClick={() => {
-                                if (mode === "CREDIT") {
-                                  setShowAdvanceSaveModal(false);
-                                  setAdvDeposit(0);
-                                  setAdvDeliveryDate("");
-                                  setAdvNotes("");
-                                }
-                                if (mode !== "CASH") setCashReceived(0);
-                                setPaymentMode(mode);
-                              }}
-                              className={`h-9 px-1 rounded-lg text-[10px] font-bold tracking-wide uppercase whitespace-nowrap transition-all cursor-pointer border ${
-                                mode === "CREDIT" ? "mt-1 " : ""
-                              }${
-                                paymentMode === mode
-                                  ? "bg-brand text-white border-brand shadow-sm"
-                                  : mode === "CREDIT"
-                                    ? "bg-amber-50 text-amber-900 border-amber-300 hover:border-amber-500"
-                                    : "bg-white text-[#000000] border-black/10 hover:border-brand"
-                              }`}
-                            >
-                              {mode === "CREDIT" ? "Credit · Pay Later" : methodLabel(mode)}
-                            </button>
-                          ))}
+                        <div className="relative">
+                          <select
+                            aria-label="Payment method"
+                            value={paymentMode}
+                            onChange={(e) => {
+                              const mode = e.target.value as PaymentMode;
+                              if (mode === "CREDIT") {
+                                setShowAdvanceSaveModal(false);
+                                setAdvDeposit(0);
+                                setAdvDeliveryDate("");
+                                setAdvNotes("");
+                              }
+                              if (mode !== "CASH") setCashReceived(0);
+                              setPaymentMode(mode);
+                            }}
+                            className={`w-full h-11 appearance-none rounded-xl border pl-3.5 pr-10 text-sm font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/25 transition-colors ${
+                              paymentMode === "CREDIT"
+                                ? "bg-amber-50 border-amber-300 text-amber-900"
+                                : "bg-white border-black/15 text-[#111111] hover:border-brand focus:border-brand"
+                            }`}
+                          >
+                            <optgroup label="Pay now">
+                              {POS_PAYMENT_MODES.filter((m) => m !== "CREDIT").map((m) => (
+                                <option key={m} value={m}>{methodLabel(m)}</option>
+                              ))}
+                            </optgroup>
+                            <optgroup label="Pay later">
+                              <option value="CREDIT">Credit (pay later)</option>
+                            </optgroup>
+                          </select>
+                          <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/50">
+                            <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                          </svg>
                         </div>
                       </div>
 
