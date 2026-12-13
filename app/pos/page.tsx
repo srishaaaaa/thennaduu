@@ -5899,12 +5899,12 @@ export default function POSBilling() {
                         <span className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider">
                           Financial Option
                         </span>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {POS_PAYMENT_MODES.map((mode, i) => (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {POS_PAYMENT_MODES.map((mode) => (
                             <button
                               key={mode}
                               type="button"
-                              style={i >= 8 ? { gridColumn: "span 2" } : undefined}
+                              style={mode === "CREDIT" ? { gridColumn: "1 / -1" } : undefined}
                               onClick={() => {
                                 if (mode === "CREDIT") {
                                   setShowAdvanceSaveModal(false);
@@ -5915,13 +5915,17 @@ export default function POSBilling() {
                                 if (mode !== "CASH") setCashReceived(0);
                                 setPaymentMode(mode);
                               }}
-                              className={`py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer border ${
+                              className={`h-9 px-1 rounded-lg text-[10px] font-bold tracking-wide uppercase whitespace-nowrap transition-all cursor-pointer border ${
+                                mode === "CREDIT" ? "mt-1 " : ""
+                              }${
                                 paymentMode === mode
                                   ? "bg-brand text-white border-brand shadow-sm"
-                                  : "bg-white text-[#000000] border-black/10 hover:border-brand"
+                                  : mode === "CREDIT"
+                                    ? "bg-amber-50 text-amber-900 border-amber-300 hover:border-amber-500"
+                                    : "bg-white text-[#000000] border-black/10 hover:border-brand"
                               }`}
                             >
-                              {mode === "SPLIT" ? "Split" : methodLabel(mode)}
+                              {mode === "CREDIT" ? "Credit · Pay Later" : methodLabel(mode)}
                             </button>
                           ))}
                         </div>
