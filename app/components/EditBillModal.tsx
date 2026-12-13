@@ -253,26 +253,6 @@ export default function EditBillModal({
                   {rows.length === 0 && <p className="py-3 text-xs font-semibold text-black/50">No items. Add at least one above.</p>}
                 </Section>
 
-                <Section title="Bill total">
-                  <div className="space-y-1">
-                    {!locked && totals && (
-                      <>
-                        {sum("Subtotal", money(totals.subtotal))}
-                        {totals.manualDiscount > 0 && sum("Discount", `- ${money(totals.manualDiscount)}`)}
-                        {totals.couponDiscount > 0 && sum("Coupon (kept as billed)", `- ${money(totals.couponDiscount)}`)}
-                        {totals.gstAmount > 0 && sum(`SST @ ${totals.gstPercent}% (${totals.taxMode === "exclusive" ? "added" : "included"})`, money(totals.gstAmount))}
-                        {totals.deliveryFee > 0 && sum("Delivery", money(totals.deliveryFee))}
-                      </>
-                    )}
-                    {sum("Bill total", money(total), true)}
-                    {!locked && Math.abs(total - bill.total) > 0.004 && (
-                      <p className="text-[11px] font-black text-amber-700">
-                        Was {money(bill.total)}: {total > bill.total ? `collect ${money(total - bill.total)}` : `return ${money(bill.total - total)}`}
-                      </p>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[10px] font-semibold text-black/50">Stock is adjusted for quantity changes. The invoice number, date and status stay the same.</p>
-                </Section>
               </div>
 
               <div className="min-w-0 space-y-2.5">
@@ -338,6 +318,27 @@ export default function EditBillModal({
                   </>
                 )}
 
+
+                <Section title="Bill total">
+                  <div className="space-y-1">
+                    {!locked && totals && (
+                      <>
+                        {sum("Subtotal", money(totals.subtotal))}
+                        {totals.manualDiscount > 0 && sum("Discount", `- ${money(totals.manualDiscount)}`)}
+                        {totals.couponDiscount > 0 && sum("Coupon (kept as billed)", `- ${money(totals.couponDiscount)}`)}
+                        {totals.gstAmount > 0 && sum(`SST @ ${totals.gstPercent}% (${totals.taxMode === "exclusive" ? "added" : "included"})`, money(totals.gstAmount))}
+                        {totals.deliveryFee > 0 && sum("Delivery", money(totals.deliveryFee))}
+                      </>
+                    )}
+                    {sum("Bill total", money(total), true)}
+                    {!locked && Math.abs(total - bill.total) > 0.004 && (
+                      <p className="text-[11px] font-black text-amber-700">
+                        Was {money(bill.total)}: {total > bill.total ? `collect ${money(total - bill.total)}` : `return ${money(bill.total - total)}`}
+                      </p>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[10px] font-semibold text-black/50">Stock is adjusted for quantity changes. The invoice number, date and status stay the same.</p>
+                </Section>
               </div>
             </div>
           )}
