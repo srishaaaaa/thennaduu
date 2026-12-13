@@ -343,7 +343,7 @@ export default function OutstandingCredits({
 
     const dueStr = norm.credit_due_date || norm.due_date;
     const dueText = dueStr ? ` The payment is due on ${formatDate(String(dueStr))}.` : "";
-    const message = `Hello ${norm.customerName},\nThis is a friendly reminder from ${BRAND_EN} regarding your pending credit invoice #${orderId} for RM${balanceFormatted}.${dueText}\nThank you!`;
+    const message = `Hello ${norm.customerName},\nThis is a friendly reminder from ${BRAND_EN} regarding your pending credit invoice #${orderId} for RM ${balanceFormatted}.${dueText}\nThank you!`;
     const link = waLink(phone, message);
     if (!link) {
       toast.error("No valid phone number for this customer");

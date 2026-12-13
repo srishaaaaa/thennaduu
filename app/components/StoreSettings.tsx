@@ -561,71 +561,6 @@ export default function StoreSettings({ productsCount = 221, categoriesList = []
             </div>
           </div>
 
-        {/* THEME */}
-        <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
-          <SectionTitle icon={<Palette size={18} />} title="Preferred Colour Theme" hint="Buttons, sidebar, headers and highlights across the app, coupons and payment pages" />
-          <div className="grid grid-cols-1 gap-6">
-            <div>
-              <div className="flex flex-wrap gap-2.5">
-                {CARD_COLOR_OPTIONS.map((o) => {
-                  const active = normalizeHex(form.cardColor) === o.hex;
-                  return (
-                    <button
-                      key={o.hex}
-                      type="button"
-                      onClick={() => setColor(o.hex)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${active ? 'border-brand bg-brand text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'}`}
-                    >
-                      <span className="h-5 w-5 rounded-full border border-white/40" style={{ backgroundColor: o.hex }} />
-                      {o.name}
-                      {active && <Check size={13} />}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-gray-800">Custom colour</span>
-                <input
-                  type="color"
-                  value={normalizeHex(form.cardColor) || DEFAULT_CARD_COLOR}
-                  onChange={(e) => setColor(e.target.value)}
-                  className="h-10 w-12 cursor-pointer rounded-lg border border-gray-200 bg-white p-1"
-                />
-                <input
-                  value={form.cardColor}
-                  onChange={(e) => setColor(e.target.value)}
-                  placeholder="#0B0B0B"
-                  maxLength={7}
-                  className="w-32 rounded-xl border border-black/10 bg-white px-3 py-2 font-mono text-xs uppercase focus:border-[#C9A063] focus:outline-none"
-                />
-                {errors.cardColor && <span className="text-xs font-bold text-red-600">{errors.cardColor}</span>}
-              </div>
-              <p className="mt-4 text-[11px] font-medium text-gray-500">
-                The app previews the colour as you pick it. Click <b>Save Settings</b> to keep it; leaving without saving goes back to the saved colour.
-              </p>
-            </div>
-
-            {(() => {
-              const c = normalizeHex(form.cardColor) || DEFAULT_CARD_COLOR;
-              return (
-                <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                  <div className="px-5 py-4 font-serif text-lg text-white" style={{ background: `linear-gradient(90deg, ${c}, ${shadeHex(c, -0.45)})` }}>
-                    {form.name || DEFAULT_SHOP_PROFILE.name}
-                  </div>
-                  <div className="space-y-3 p-4">
-                    <div className="flex gap-2">
-                      {[c, shadeHex(c, -0.2), shadeHex(c, -0.45), shadeHex(c, 0.92), shadeHex(c, 0.86)].map((x, i) => (
-                        <span key={i} className="h-9 flex-1 rounded-lg border border-black/5" style={{ backgroundColor: x }} />
-                      ))}
-                    </div>
-                    <div className="rounded-lg py-2.5 text-center text-xs font-bold text-white" style={{ backgroundColor: c }}>Primary button</div>
-                    <div className="rounded-lg px-3 py-2.5 text-xs font-bold" style={{ backgroundColor: shadeHex(c, 0.92), color: c }}>Highlight &middot; RM2,500</div>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
         </div>
 
         <div className="flex flex-col gap-5">
@@ -720,6 +655,72 @@ export default function StoreSettings({ productsCount = 221, categoriesList = []
                 <p className={`rounded-xl border px-3.5 py-2 text-xs font-bold ${pcMsg.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}>{pcMsg.text}</p>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* THEME */}
+        <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
+          <SectionTitle icon={<Palette size={18} />} title="Preferred Colour Theme" hint="Buttons, sidebar, headers and highlights across the app, coupons and payment pages" />
+          <div className="grid grid-cols-1 gap-6">
+            <div>
+              <div className="flex flex-wrap gap-2.5">
+                {CARD_COLOR_OPTIONS.map((o) => {
+                  const active = normalizeHex(form.cardColor) === o.hex;
+                  return (
+                    <button
+                      key={o.hex}
+                      type="button"
+                      onClick={() => setColor(o.hex)}
+                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${active ? 'border-brand bg-brand text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'}`}
+                    >
+                      <span className="h-5 w-5 rounded-full border border-white/40" style={{ backgroundColor: o.hex }} />
+                      {o.name}
+                      {active && <Check size={13} />}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-gray-800">Custom colour</span>
+                <input
+                  type="color"
+                  value={normalizeHex(form.cardColor) || DEFAULT_CARD_COLOR}
+                  onChange={(e) => setColor(e.target.value)}
+                  className="h-10 w-12 cursor-pointer rounded-lg border border-gray-200 bg-white p-1"
+                />
+                <input
+                  value={form.cardColor}
+                  onChange={(e) => setColor(e.target.value)}
+                  placeholder="#0B0B0B"
+                  maxLength={7}
+                  className="w-32 rounded-xl border border-black/10 bg-white px-3 py-2 font-mono text-xs uppercase focus:border-[#C9A063] focus:outline-none"
+                />
+                {errors.cardColor && <span className="text-xs font-bold text-red-600">{errors.cardColor}</span>}
+              </div>
+              <p className="mt-4 text-[11px] font-medium text-gray-500">
+                The app previews the colour as you pick it. Click <b>Save Settings</b> to keep it; leaving without saving goes back to the saved colour.
+              </p>
+            </div>
+
+            {(() => {
+              const c = normalizeHex(form.cardColor) || DEFAULT_CARD_COLOR;
+              return (
+                <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                  <div className="px-5 py-4 font-serif text-lg text-white" style={{ background: `linear-gradient(90deg, ${c}, ${shadeHex(c, -0.45)})` }}>
+                    {form.name || DEFAULT_SHOP_PROFILE.name}
+                  </div>
+                  <div className="space-y-3 p-4">
+                    <div className="flex gap-2">
+                      {[c, shadeHex(c, -0.2), shadeHex(c, -0.45), shadeHex(c, 0.92), shadeHex(c, 0.86)].map((x, i) => (
+                        <span key={i} className="h-9 flex-1 rounded-lg border border-black/5" style={{ backgroundColor: x }} />
+                      ))}
+                    </div>
+                    <div className="rounded-lg py-2.5 text-center text-xs font-bold text-white" style={{ backgroundColor: c }}>Primary button</div>
+                    <div className="rounded-lg px-3 py-2.5 text-xs font-bold" style={{ backgroundColor: shadeHex(c, 0.92), color: c }}>Highlight &middot; RM2,500</div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
         </div>

@@ -19,6 +19,7 @@ import {
   Clock,
   Users,
   CheckCircle2,
+  Search,
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { formatCurrency } from '@/lib/retail'
@@ -72,6 +73,7 @@ interface AttendanceProps {
 export default function Attendance({ role = 'admin' }: AttendanceProps) {
   const [tab, setTab] = useState<'today' | 'staff' | 'report'>('today')
   const [staff, setStaff] = useState<Staff[]>([])
+  const [staffSearch, setStaffSearch] = useState('')
   const [attendanceMap, setAttendanceMap] = useState<Record<string, string>>({})
   const [clockMap, setClockMap] = useState<Record<string, { clock_in: string | null; clock_out: string | null }>>({})
   const [selectedDate, setSelectedDate] = useState(todayLocal())
@@ -666,10 +668,31 @@ export default function Attendance({ role = 'admin' }: AttendanceProps) {
       {/* ── TAB: STAFF DIRECTORY ── */}
       {tab === 'staff' && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-white rounded-2xl p-4 border border-[#C2480A]/15 shadow-sm">
+          <div className="flex flex-wrap justify-between items-center gap-3 bg-white rounded-2xl p-4 border border-[#C2480A]/15 shadow-sm">
             <p className="text-xs font-semibold text-gray-500">
               Manage employees, tailoring staff, and base pay rates
             </p>
+            <div className="flex flex-1 sm:flex-none items-center gap-2 sm:ml-auto">
+            <div className="relative flex-1 sm:w-64">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <input
+                type="text"
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+                placeholder="Search name, role or phone..."
+                className="w-full pl-8 pr-8 py-2 bg-white border border-gray-200 focus:border-[#C2480A] rounded-xl text-xs font-semibold text-gray-800 focus:outline-none"
+              />
+              {staffSearch && (
+                <button
+                  type="button"
+                  onClick={() => setStaffSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
             <button
               onClick={() => {
                 setEditingStaff(null)
@@ -680,10 +703,23 @@ export default function Attendance({ role = 'admin' }: AttendanceProps) {
             >
               <Plus size={14} /> Add Staff Member
             </button>
+            </div>
           </div>
 
+          {staffSearch.trim() &&
+            !staff.some((s) =>
+              [s.name, s.role, s.phone].some((v) => String(v || '').toLowerCase().includes(staffSearch.trim().toLowerCase())),
+            ) && (
+              <p className="text-center text-xs font-semibold text-gray-500 py-8">
+                No staff match &ldquo;{staffSearch.trim()}&rdquo;.
+              </p>
+            )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {staff.map((s, idx) => (
+            {staff.map((s, idx) => {
+              const q = staffSearch.trim().toLowerCase()
+              if (q && ![s.name, s.role, s.phone].some((v) => String(v || '').toLowerCase().includes(q))) return null
+              return (
               <div key={s.id} className="bg-white rounded-2xl p-4 border border-[#C2480A]/20 shadow-sm flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between">
@@ -737,7 +773,8 @@ export default function Attendance({ role = 'admin' }: AttendanceProps) {
                   </button>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

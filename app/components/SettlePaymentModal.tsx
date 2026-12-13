@@ -21,7 +21,7 @@ interface Props {
 
 const inr = (n: number) =>
   Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const money = (n: number) => `RM${inr(n)}`;
+const money = (n: number) => `RM ${inr(n)}`;
 
 export default function SettlePaymentModal({ open, title, balance, order, busy, onConfirm, onClose }: Props) {
   const [mode, setMode] = useState<SettleMode>("CASH");
@@ -178,7 +178,7 @@ export default function SettlePaymentModal({ open, title, balance, order, busy, 
                 </label>
               </div>
               <p className={`text-[11px] font-bold ${diff === 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                {diff === 0 ? "Split matches the balance" : diff > 0 ? `RM${inr(diff)} still short` : `RM${inr(-diff)} extra`}
+                {diff === 0 ? "Split matches the balance" : diff > 0 ? `RM ${inr(diff)} still short` : `RM ${inr(-diff)} extra`}
               </p>
             </div>
           )}

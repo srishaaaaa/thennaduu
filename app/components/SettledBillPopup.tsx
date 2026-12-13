@@ -8,7 +8,7 @@ import { waLink } from "@/lib/normalizeOrder";
 import { BRAND_EN } from "@/lib/brand";
 
 const money = (n: number) =>
-  `RM${Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `RM ${Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 interface Props {
   order: any | null; // the credit bill after it was marked paid (normalized, with items)

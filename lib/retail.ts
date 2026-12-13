@@ -1,6 +1,6 @@
 export const formatCurrency = (val: number | string | null | undefined): string => {
   const n = Number(val || 0);
-  return 'RM' + n.toLocaleString('en-MY', {
+  return 'RM ' + n.toLocaleString('en-MY', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });

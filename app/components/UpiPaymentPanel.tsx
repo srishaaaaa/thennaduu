@@ -22,7 +22,7 @@ import { whatsappUrl } from '@/lib/whatsapp';
 const money = (n: number) => {
   const v = Math.round((Number(n) || 0) * 100) / 100;
   const d = Number.isInteger(v) ? 0 : 2;
-  return `RM${v.toLocaleString("en-MY", { minimumFractionDigits: d, maximumFractionDigits: 2 })}`;
+  return `RM ${v.toLocaleString("en-MY", { minimumFractionDigits: d, maximumFractionDigits: 2 })}`;
 };
 
 /**

@@ -138,7 +138,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
     setItemCode(code)
     setLine1(prod.name)
     setLine2(prod.category || '')
-    setLine3(settings.showDiscount ? 'Discount: 0%' : `Price: RM${prod.price}`)
+    setLine3(settings.showDiscount ? 'Discount: 0%' : `Price: RM ${prod.price}`)
   }, [settings.showDiscount])
 
   // Initialize with preselected product if passed
@@ -407,7 +407,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
         const header = esc(item.header.trim() || BRAND_EN)
         const title = esc(item.line1.trim() || fullTitle)
         const tag = esc(item.line2.trim())
-        const price = esc(item.line3.trim() || `RM${item.price}`)
+        const price = esc(item.line3.trim() || `RM ${item.price}`)
         const extra = esc(item.line4.trim())
         const showFooter = Boolean(tag) || settings.showSalePrice
         allStickers.push(`
@@ -911,7 +911,7 @@ export const CreateBarcodeModal: React.FC<CreateBarcodeModalProps> = ({
                                       </p>
                                     </div>
                                     <div className="text-right shrink-0">
-                                      <span className="font-semibold text-gray-900">RM{p.price}</span>
+                                      <span className="font-semibold text-gray-900">RM {p.price}</span>
                                       <span className="block text-[10px] text-gray-500 font-semibold">
                                         Stock: {p.stock_quantity ?? 0}
                                       </span>

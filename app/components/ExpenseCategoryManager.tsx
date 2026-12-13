@@ -38,7 +38,7 @@ interface Props {
 }
 
 const inr = (n: number) =>
-  `RM${Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  `RM ${Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 const PALETTE = ["#0B0B0B", "#10B981", "#3E6F8E", "#F59E0B", "#8B5CF6", "#EF4444", "#06B6D4", "#84CC16", "#EC4899", "#64748B"];
 

@@ -51,7 +51,7 @@ export async function validateCoupon(
     if (data.min_order_value && subtotal < Number(data.min_order_value)) {
       return {
         data: null,
-        error: `Minimum order of RM${Number(data.min_order_value).toFixed(2)} required`,
+        error: `Minimum order of RM ${Number(data.min_order_value).toFixed(2)} required`,
       }
     }
 

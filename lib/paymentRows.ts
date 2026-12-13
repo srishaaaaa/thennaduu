@@ -30,7 +30,7 @@ export function buildPaymentRows(order: any): PayRow[] {
 
   // ── Payment summary rows (shared by thermal + A4) ──────────────────────────
   const o: any = order;
-  const money = (n: number) => `RM${Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const money = (n: number) => `RM ${Number(n || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const fmtShort = (d?: string | null) =>
     d ? new Date(d).toLocaleDateString("en-MY", { day: "2-digit", month: "short", year: "numeric" }) : "";
 
@@ -183,7 +183,7 @@ export function paymentModeLabel(order: any): string {
 export function advancePaymentSummary(order: any): string[] {
   if (!order) return [];
   const c = ctxOf(order);
-  const money = (n: number) => `RM${Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const money = (n: number) => `RM ${Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   const name = (m: string) => methodLabel(m);
   const parts = (pair: unknown, first: number, second: number) => {
     const [a, b] = readPair(pair);

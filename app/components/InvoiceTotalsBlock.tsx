@@ -31,7 +31,7 @@ export default function InvoiceTotalsBlock({
       <div className="flex justify-between items-center text-zinc-600">
         <span>Subtotal</span>
         <span className="font-mono text-zinc-900 font-medium tabular-nums whitespace-nowrap">
-          RM{formatINR(totals.subtotal)}
+          RM {formatINR(totals.subtotal)}
         </span>
       </div>
 
@@ -40,7 +40,7 @@ export default function InvoiceTotalsBlock({
         <div className="flex justify-between items-center text-[#111111]">
           <span className="font-medium">{manualDiscountLabel}</span>
           <span className="font-mono font-medium tabular-nums whitespace-nowrap">
-            -RM{formatINR(totals.manualDiscount)}
+            -RM {formatINR(totals.manualDiscount)}
           </span>
         </div>
       )}
@@ -50,7 +50,7 @@ export default function InvoiceTotalsBlock({
         <div className="flex justify-between items-center text-[#111111]">
           <span className="font-medium">Coupon Discount{couponCode ? ` (${couponCode})` : ""}</span>
           <span className="font-mono font-medium tabular-nums whitespace-nowrap">
-            -RM{formatINR(totals.couponDiscount)}
+            -RM {formatINR(totals.couponDiscount)}
           </span>
         </div>
       )}
@@ -60,7 +60,7 @@ export default function InvoiceTotalsBlock({
         <div className="flex justify-between items-center text-[#111111]">
           <span className="font-medium">Discount</span>
           <span className="font-mono font-medium tabular-nums whitespace-nowrap">
-            -RM{formatINR(totals.discount)}
+            -RM {formatINR(totals.discount)}
           </span>
         </div>
       )}
@@ -77,13 +77,13 @@ export default function InvoiceTotalsBlock({
           <div className="flex justify-between items-center text-[11px] text-zinc-500">
             <span>Taxable Amount</span>
             <span className="font-mono tabular-nums whitespace-nowrap">
-              RM{formatINR(totals.taxableAmount)}
+              RM {formatINR(totals.taxableAmount)}
             </span>
           </div>
           <div className="flex justify-between items-center text-[11px] text-zinc-500">
             <span>SST @ {totals.gstPercent}% ({totals.taxMode === "exclusive" ? "added" : "included"})</span>
             <span className="font-mono tabular-nums whitespace-nowrap">
-              RM{formatINR(totals.gstAmount)}
+              RM {formatINR(totals.gstAmount)}
             </span>
           </div>
         </>
@@ -94,7 +94,7 @@ export default function InvoiceTotalsBlock({
         <div className="flex justify-between items-center text-zinc-600">
           <span>Delivery</span>
           <span className="font-mono text-zinc-900 font-medium tabular-nums whitespace-nowrap">
-            RM{formatINR(totals.deliveryFee)}
+            RM {formatINR(totals.deliveryFee)}
           </span>
         </div>
       )}
@@ -105,7 +105,7 @@ export default function InvoiceTotalsBlock({
           {totals.gstAmount > 0 ? (totals.taxMode === "exclusive" ? "TOTAL (SST added)" : "TOTAL (incl. SST)") : "TOTAL"}
         </span>
         <span className="font-mono font-black text-base text-[#111111] tabular-nums whitespace-nowrap">
-          RM{formatINR(totals.grandTotal)}
+          RM {formatINR(totals.grandTotal)}
         </span>
       </div>
     </div>

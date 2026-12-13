@@ -260,7 +260,7 @@ export default function AdminOutstandingCreditsPage() {
 
     const dueStr = (ord as any)?.due_date || (ord as any)?.credit_due_date;
     const dueText = dueStr ? ` The payment is due on ${formatDDMMYYYY(String(dueStr))}.` : "";
-    const message = `Hello ${custName},\nThis is a friendly reminder from ${BRAND_EN} regarding your pending credit invoice #${invNo} for RM${balanceFormatted}.${dueText}\nThank you!`;
+    const message = `Hello ${custName},\nThis is a friendly reminder from ${BRAND_EN} regarding your pending credit invoice #${invNo} for RM ${balanceFormatted}.${dueText}\nThank you!`;
     const link = waLink(ord.customerPhone || ord.phone || "", message);
     if (!link) {
       toast.error("No valid phone number for this customer");
@@ -426,7 +426,7 @@ export default function AdminOutstandingCreditsPage() {
                 Total Amount Received
               </p>
               <p className="text-xl font-black text-emerald-600 mt-1 font-mono">
-                RM{formatINR(totalReceived)}
+                RM {formatINR(totalReceived)}
               </p>
               <p className="text-[10px] text-gray-400 mt-0.5">
                 Settled &amp; partial receipts
@@ -444,7 +444,7 @@ export default function AdminOutstandingCreditsPage() {
                 Needed To Receive
               </p>
               <p className="text-xl font-black text-rose-600 mt-1 font-mono">
-                RM{formatINR(neededToReceive)}
+                RM {formatINR(neededToReceive)}
               </p>
               <p className="text-[10px] text-gray-400 mt-0.5">
                 Active outstanding dues
@@ -462,7 +462,7 @@ export default function AdminOutstandingCreditsPage() {
                 Total Credit Billed
               </p>
               <p className="text-xl font-black text-gray-900 mt-1 font-mono">
-                RM{formatINR(totalCreditBilled)}
+                RM {formatINR(totalCreditBilled)}
               </p>
               <p className="text-[10px] text-gray-400 mt-0.5">
                 Lifetime credit sales volume
@@ -480,7 +480,7 @@ export default function AdminOutstandingCreditsPage() {
                 Overdue
               </p>
               <p className="text-xl font-black text-amber-600 mt-1 font-mono">
-                RM{formatINR(overdueAmount)}
+                RM {formatINR(overdueAmount)}
               </p>
               <p className="text-[10px] text-gray-400 mt-0.5">
                 Due date expired
@@ -644,7 +644,7 @@ export default function AdminOutstandingCreditsPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-black text-rose-600 text-sm">
-                          RM{formatINR(isCompleted ? totals.total : totals.balance)}
+                          RM {formatINR(isCompleted ? totals.total : totals.balance)}
                         </td>
                         <td className="px-4 py-3 text-center">
                           {isCompleted ? (

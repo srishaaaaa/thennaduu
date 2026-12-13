@@ -361,10 +361,10 @@ export default function AdminAnalyticsPage() {
             </div>
             <div>
               <div className="text-2xl font-black text-gray-950 font-mono tracking-tight">
-                RM{formatINR(totalRevenue)}
+                RM {formatINR(totalRevenue)}
               </div>
               <div className="text-[11px] text-gray-400 mt-1 font-medium">
-                SST: RM{formatINR(gstRevenue)} • Non-SST: RM{formatINR(nonGstRevenue)}
+                SST: RM {formatINR(gstRevenue)} • Non-SST: RM {formatINR(nonGstRevenue)}
               </div>
             </div>
           </div>
@@ -401,7 +401,7 @@ export default function AdminAnalyticsPage() {
             </div>
             <div>
               <div className="text-2xl font-black text-gray-950 font-mono tracking-tight">
-                RM{formatINR(avgBillValue)}
+                RM {formatINR(avgBillValue)}
               </div>
               <div className="text-[11px] text-gray-400 mt-1 font-medium">
                 Per realized customer transaction
@@ -422,14 +422,14 @@ export default function AdminAnalyticsPage() {
                 </div>
               </div>
               <div>
-                <div className="text-xl font-black text-gray-950 font-mono tracking-tight">RM{formatINR(b.amount)}</div>
+                <div className="text-xl font-black text-gray-950 font-mono tracking-tight">RM {formatINR(b.amount)}</div>
                 <div className="text-[11px] text-gray-400 mt-1 font-medium">{b.bills} bill{b.bills === 1 ? "" : "s"}</div>
               </div>
             </div>
           ))}
         </div>
         <p className="text-[11px] text-gray-400 -mt-2 px-1">
-          {pay.splitBills} bill{pay.splitBills === 1 ? "" : "s"} used more than one method (RM{formatINR(pay.splitAmount)}); each part is counted under its own method above.
+          {pay.splitBills} bill{pay.splitBills === 1 ? "" : "s"} used more than one method (RM {formatINR(pay.splitAmount)}); each part is counted under its own method above.
         </p>
 
         {/* Credit and Advance orders */}
@@ -441,7 +441,7 @@ export default function AdminAnalyticsPage() {
                 <Banknote className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-black text-rose-600 font-mono tracking-tight">RM{formatINR(pay.credit.outstanding)}</div>
+            <div className="text-2xl font-black text-rose-600 font-mono tracking-tight">RM {formatINR(pay.credit.outstanding)}</div>
             <div className="text-[11px] text-gray-500 mt-1 font-medium">
               Outstanding · {pay.credit.outstandingBills} unpaid bill{pay.credit.outstandingBills === 1 ? "" : "s"}
             </div>
@@ -449,7 +449,7 @@ export default function AdminAnalyticsPage() {
               <span className="text-gray-500 font-medium">
                 Collected ({pay.credit.collectedBills} bill{pay.credit.collectedBills === 1 ? "" : "s"})
               </span>
-              <span className="font-black text-emerald-600 font-mono">RM{formatINR(pay.credit.collected)}</span>
+              <span className="font-black text-emerald-600 font-mono">RM {formatINR(pay.credit.collected)}</span>
             </div>
             <p className="text-[10px] text-gray-400 mt-1">Collected credit is included above by how it was paid.</p>
           </div>
@@ -461,7 +461,7 @@ export default function AdminAnalyticsPage() {
                 <Banknote className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-black text-amber-700 font-mono tracking-tight">RM{formatINR(pay.advance.pending)}</div>
+            <div className="text-2xl font-black text-amber-700 font-mono tracking-tight">RM {formatINR(pay.advance.pending)}</div>
             <div className="text-[11px] text-gray-500 mt-1 font-medium">
               Balance pending · {pay.advance.pendingBills} open order{pay.advance.pendingBills === 1 ? "" : "s"}
             </div>
@@ -469,7 +469,7 @@ export default function AdminAnalyticsPage() {
               <span className="text-gray-500 font-medium">
                 Deposits received ({pay.advance.depositBills} order{pay.advance.depositBills === 1 ? "" : "s"})
               </span>
-              <span className="font-black text-emerald-600 font-mono">RM{formatINR(pay.advance.deposits)}</span>
+              <span className="font-black text-emerald-600 font-mono">RM {formatINR(pay.advance.deposits)}</span>
             </div>
             <p className="text-[10px] text-gray-400 mt-1">Deposits are included above; not counted as revenue until the order is completed.</p>
           </div>
@@ -486,14 +486,14 @@ export default function AdminAnalyticsPage() {
               <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-100">
                 <p className="text-[10px] font-bold text-gray-500 uppercase">Walk-in / POS</p>
                 <p className="text-base font-black text-gray-900 font-mono mt-0.5">
-                  RM{formatINR(offlineRevenue)}
+                  RM {formatINR(offlineRevenue)}
                 </p>
                 <p className="text-[10px] text-gray-400 mt-0.5">{offlineSales.length} orders</p>
               </div>
               <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-100">
                 <p className="text-[10px] font-bold text-gray-500 uppercase">Online Channel</p>
                 <p className="text-base font-black text-gray-900 font-mono mt-0.5">
-                  RM{formatINR(onlineRevenue)}
+                  RM {formatINR(onlineRevenue)}
                 </p>
                 <p className="text-[10px] text-gray-400 mt-0.5">{onlineSales.length} orders</p>
               </div>
@@ -509,14 +509,14 @@ export default function AdminAnalyticsPage() {
               <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-100">
                 <p className="text-[10px] font-bold text-gray-500 uppercase">SST Invoices</p>
                 <p className="text-base font-black text-gray-900 font-mono mt-0.5">
-                  RM{formatINR(gstRevenue)}
+                  RM {formatINR(gstRevenue)}
                 </p>
                 <p className="text-[10px] text-gray-400 mt-0.5">{gstSales.length} invoices</p>
               </div>
               <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-100">
                 <p className="text-[10px] font-bold text-gray-500 uppercase">Non-SST Bills</p>
                 <p className="text-base font-black text-gray-900 font-mono mt-0.5">
-                  RM{formatINR(nonGstRevenue)}
+                  RM {formatINR(nonGstRevenue)}
                 </p>
                 <p className="text-[10px] text-gray-400 mt-0.5">{nonGstSales.length} bills</p>
               </div>
@@ -536,7 +536,7 @@ export default function AdminAnalyticsPage() {
               </p>
             </div>
             <span className="text-xs font-black text-[#111111] font-mono">
-              Peak: RM{formatINR(maxMonthlyRevenue)}
+              Peak: RM {formatINR(maxMonthlyRevenue)}
             </span>
           </div>
 
@@ -547,7 +547,7 @@ export default function AdminAnalyticsPage() {
               return (
                 <div key={m} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
                   <span className="text-[9px] font-bold text-[#111111] opacity-0 group-hover:opacity-100 transition-opacity">
-                    {rev > 0 ? `RM${Math.round(rev / 1000)}k` : ""}
+                    {rev > 0 ? `RM ${Math.round(rev / 1000)}k` : ""}
                   </span>
                   <div
                     style={{ height: `${Math.max(pct, 4)}%` }}

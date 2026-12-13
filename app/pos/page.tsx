@@ -149,9 +149,10 @@ const EXPENSE_CATEGORIES = [
 ] as const;
 
 const EXPENSE_PAYMENT_MODES = METHOD_CODES;
-// Split and Credit (pay later) are offered on top of the payment methods.
-const ADV_PAYMENT_MODES: SettleMode[] = [...METHOD_CODES, "SPLIT"];
-const POS_PAYMENT_MODES: PaymentMode[] = [...METHOD_CODES, "SPLIT", "CREDIT"];
+// Buttons on the billing panel and advance-order popups: no Others or Split.
+// Credit (pay later) is offered on top of the payment methods on the billing panel.
+const ADV_PAYMENT_MODES: SettleMode[] = METHOD_CODES.filter((m) => m !== "OTHER");
+const POS_PAYMENT_MODES: PaymentMode[] = [...ADV_PAYMENT_MODES, "CREDIT"];
 type OrderPaymentMode = PaymentMode;
 
 // Shared date-window test reused by the Expenses tab and the analytics dashboard.
@@ -1712,7 +1713,7 @@ export default function POSBilling() {
         });
         setCouponValidationMessage({
           type: 'success',
-          text: `Applied ${res.data.percentage}% off (-RM${res.data.discount.toFixed(2)})`,
+          text: `Applied ${res.data.percentage}% off (-RM ${res.data.discount.toFixed(2)})`,
         });
       } else {
         setCouponValidationMessage({
@@ -2494,23 +2495,23 @@ export default function POSBilling() {
     let message = `${shopEmoji} *${BRAND_EN.toUpperCase()}* ${shopEmoji}\n\n`;
     message += `${checkEmoji} Here are your ${orderTotals.isGst ? "SST invoice" : "bill"} details!\n\n`;
 
-    message += `Subtotal: RM${orderTotals.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
+    message += `Subtotal: RM ${orderTotals.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     if (orderTotals.discount > 0) {
-      message += `Discount Applied: -RM${orderTotals.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
+      message += `Discount Applied: -RM ${orderTotals.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     }
 
     if (orderTotals.isGst && orderTotals.gstAmount > 0) {
-      message += `Taxable Amount: RM${orderTotals.taxableAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
+      message += `Taxable Amount: RM ${orderTotals.taxableAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
       const gstExcl = orderTotals.taxMode === "exclusive";
-      message += `SST @ ${orderTotals.gstPercent}% (${gstExcl ? "added" : "included"}): ${gstExcl ? "+" : ""}RM${orderTotals.gstAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
+      message += `SST @ ${orderTotals.gstPercent}% (${gstExcl ? "added" : "included"}): ${gstExcl ? "+" : ""}RM ${orderTotals.gstAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     }
 
     if (orderTotals.deliveryFee > 0) {
-      message += `Delivery Fee: RM${orderTotals.deliveryFee.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
+      message += `Delivery Fee: RM ${orderTotals.deliveryFee.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     }
 
-    message += `\n${moneyEmoji} *Total Amount: RM${orderTotals.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}*\n`;
-    message += `Payment: ${paymentModeLabel(order)}${paymentModeLabel(order) === splitLabel(order.split_methods) ? ` (RM${(order.splitCash || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} + RM${(order.splitGpay || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })})` : ""}\n\n`;
+    message += `\n${moneyEmoji} *Total Amount: RM ${orderTotals.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}*\n`;
+    message += `Payment: ${paymentModeLabel(order)}${paymentModeLabel(order) === splitLabel(order.split_methods) ? ` (RM ${(order.splitCash || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })} + RM ${(order.splitGpay || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })})` : ""}\n\n`;
     message += `${receiptEmoji} View and download your detailed digital receipt here:\n${invoiceUrl}`;
     const encodedMessage = encodeURIComponent(message);
     const cleanPhone = localPhone(order.customerPhone);
@@ -2548,13 +2549,13 @@ export default function POSBilling() {
     const receiptEmoji = String.fromCodePoint(0x1f4e6);
     let message = `${shopEmoji} *${BRAND_EN.toUpperCase()}* ${shopEmoji}\n\n`;
     message += `Advance order confirmed!\n\n`;
-    message += `Order Total: RM${fmt(receipt.total)}\n`;
-    message += `Deposit Paid: RM${fmt(receipt.deposit)}\n`;
+    message += `Order Total: RM ${fmt(receipt.total)}\n`;
+    message += `Deposit Paid: RM ${fmt(receipt.deposit)}\n`;
     {
       const rm = String((receipt as any).paymentMode || "CASH").toUpperCase();
-      message += `Deposit via: ${rm === "SPLIT" ? `${splitLabel((receipt as any).splitMethods)}: RM${fmt(Number((receipt as any).splitCash) || 0)} + RM${fmt(Number((receipt as any).splitGpay) || 0)}` : methodLabel(rm)}\n`;
+      message += `Deposit via: ${rm === "SPLIT" ? `${splitLabel((receipt as any).splitMethods)}: RM ${fmt(Number((receipt as any).splitCash) || 0)} + RM ${fmt(Number((receipt as any).splitGpay) || 0)}` : methodLabel(rm)}\n`;
     }
-    message += `Balance Due: RM${fmt(receipt.balance)}\n\n`;
+    message += `Balance Due: RM ${fmt(receipt.balance)}\n\n`;
     message += `${receiptEmoji} View your advance receipt here:\n${receiptUrl}`;
     const encoded = encodeURIComponent(message);
     const cleanPhone = localPhone(receipt.customerPhone);
@@ -4595,29 +4596,27 @@ export default function POSBilling() {
               <Ruler className="w-5 h-5 shrink-0" />
               Measurements
             </button>
-            {role === "admin" && (
-              <button
-                onClick={() => {
-                  setActiveTab("outstanding_credits");
-                  setCompletedBillData(null);
-                  if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
-                  window.scrollTo({ top: 0, behavior: "instant" });
-                }}
-                className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer relative ${
-                  activeTab === "outstanding_credits"
-                    ? "bg-white text-brand-dark shadow-md"
-                    : "text-white/90 hover:bg-white/20 hover:text-white"
-                }`}
-              >
-                <CreditCard className="w-5 h-5 shrink-0" />
-                Outstanding Credits
-                {outstandingCreditCount > 0 && (
-                  <span className="ml-auto min-w-[22px] h-[22px] px-1.5 rounded-full text-[10px] font-black flex items-center justify-center bg-white text-[#111111] shadow-xs">
-                    {outstandingCreditCount}
-                  </span>
-                )}
-              </button>
-            )}
+            <button
+              onClick={() => {
+                setActiveTab("outstanding_credits");
+                setCompletedBillData(null);
+                if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
+              className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer relative ${
+                activeTab === "outstanding_credits"
+                  ? "bg-white text-brand-dark shadow-md"
+                  : "text-white/90 hover:bg-white/20 hover:text-white"
+              }`}
+            >
+              <CreditCard className="w-5 h-5 shrink-0" />
+              Outstanding Credits
+              {outstandingCreditCount > 0 && (
+                <span className="ml-auto min-w-[22px] h-[22px] px-1.5 rounded-full text-[10px] font-black flex items-center justify-center bg-white text-[#111111] shadow-xs">
+                  {outstandingCreditCount}
+                </span>
+              )}
+            </button>
             {role === "admin" && (
               <button
                 onClick={() => {
@@ -4855,7 +4854,7 @@ export default function POSBilling() {
                 {/* Bill summary: subtotal, discount, coupon, SST split-up, delivery */}
                 {(() => {
                   const bt = getOrderTotals(completedBillData);
-                  const money = (n: number) => `RM${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                  const money = (n: number) => `RM ${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                   const row = (label: string, value: string, cls = "") => (
                     <div key={label} className="flex justify-between items-center text-xs">
                       <span className="font-semibold text-gray-600">{label}</span>
@@ -4895,7 +4894,7 @@ export default function POSBilling() {
                     Grand Total
                   </span>
                   <span className="text-xl font-black text-black">
-                    RM
+                    RM{" "}
                     {completedBillData.grandTotal.toLocaleString(undefined, {
                       minimumFractionDigits: 2,
                     })}
@@ -4930,7 +4929,7 @@ export default function POSBilling() {
                   <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 sm:p-3.5 flex justify-between items-center mt-1">
                     <span className="text-xs font-bold text-amber-900">Balance Due (on credit)</span>
                     <span className="text-base sm:text-lg font-black text-amber-900">
-                      RM{Number(completedBillData.grandTotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      RM {Number(completedBillData.grandTotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
@@ -4950,7 +4949,7 @@ export default function POSBilling() {
                       Change Returned
                     </span>
                     <span className="text-base sm:text-lg font-black text-[#7C5A52]">
-                      RM
+                      RM{" "}
                       {Math.max(
                         0,
                         (completedBillData as any).changeReturned ??
@@ -5016,7 +5015,7 @@ export default function POSBilling() {
                         </span>
                       </span>
                       <span className="font-bold text-black">
-                        RM
+                        RM{" "}
                         {(item.price * item.qty).toLocaleString(undefined, {
                           minimumFractionDigits: 2,
                         })}
@@ -5067,14 +5066,14 @@ export default function POSBilling() {
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-semibold text-gray-600">Order Total</span>
                   <span className="text-lg font-black text-black">
-                    RM{advanceReceipt.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    RM {advanceReceipt.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 {/* Bill summary + how the deposit was paid (method / split) */}
                 {(() => {
                   const ro = advanceReceiptToOrder(advanceReceipt);
                   const bt = getOrderTotals(ro);
-                  const money = (n: number) => `RM${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                  const money = (n: number) => `RM ${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                   const line = (label: string, value: string, cls = "") => (
                     <div key={label} className="flex justify-between items-center text-xs">
                       <span className="font-semibold text-gray-600">{label}</span>
@@ -5112,7 +5111,7 @@ export default function POSBilling() {
                 <div className="bg-[#FEE2E2] border border-[#DC2626]/30 rounded-lg p-3 sm:p-3.5 flex justify-between items-center mt-1">
                   <span className="text-xs font-bold text-[#991B1B]">Balance Due</span>
                   <span className="text-base sm:text-lg font-black text-[#991B1B]">
-                    RM{advanceReceipt.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    RM {advanceReceipt.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -5442,7 +5441,7 @@ export default function POSBilling() {
                                                 {catItem.price !==
                                                   undefined && (
                                                   <span className="text-[10px] font-bold text-[#111111] mt-0.5">
-                                                    RM{catItem.price}
+                                                    RM {catItem.price}
                                                   </span>
                                                 )}
                                               </button>
@@ -5659,7 +5658,7 @@ export default function POSBilling() {
                                     {item.qty}x {item.name}
                                   </span>
                                   <span className="font-bold text-[#111111]">
-                                    RM{formatINR(item.price * item.qty)}
+                                    RM {formatINR(item.price * item.qty)}
                                   </span>
                                 </div>
                               ))}
@@ -5715,7 +5714,7 @@ export default function POSBilling() {
                           <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#C9A063]/30 text-xs">
                             <span className="font-bold text-[#111111]">{appliedCoupon.code} ({appliedCoupon.percentage}% off)</span>
                             <div className="flex items-center gap-2">
-                              <span className="font-black text-[#111111]">-RM{appliedCoupon.discountAmount.toFixed(2)}</span>
+                              <span className="font-black text-[#111111]">-RM {appliedCoupon.discountAmount.toFixed(2)}</span>
                               <button
                                 type="button"
                                 onClick={handleRemoveCoupon}
@@ -5770,7 +5769,7 @@ export default function POSBilling() {
                             )}
                           </span>
                           <span className="font-bold text-[#000000] font-mono">
-                            RM
+                            RM{" "}
                             {subtotal.toLocaleString("en-MY", {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
@@ -5781,7 +5780,7 @@ export default function POSBilling() {
                           <div className="flex justify-between items-center text-xs font-semibold text-[#111111]">
                             <span>Coupon Discount ({appliedCoupon.code})</span>
                             <span className="font-bold font-mono">
-                              -RM{appliedCoupon.discountAmount.toFixed(2)}
+                              -RM {appliedCoupon.discountAmount.toFixed(2)}
                             </span>
                           </div>
                         )}
@@ -5872,7 +5871,7 @@ export default function POSBilling() {
                               <div className="flex justify-between items-center text-xs text-gray-600">
                                 <span>{taxMode === "inclusive" ? "Taxable Base Value" : "Taxable Amount (before SST)"}</span>
                                 <span className="font-bold text-black font-mono">
-                                  RM{taxableAmount.toLocaleString("en-MY", {
+                                  RM {taxableAmount.toLocaleString("en-MY", {
                                     minimumFractionDigits: 2,
                                     maximumFractionDigits: 2,
                                   })}
@@ -5884,7 +5883,7 @@ export default function POSBilling() {
                                   SST Total ({taxMode === "inclusive" ? `included @ ${gstPercentage || 0}%` : `+${gstPercentage || 0}% added`})
                                 </span>
                                 <span className="text-xs font-bold text-[#111111] font-mono">
-                                  RM{gstAmount.toLocaleString("en-MY", {
+                                  RM {gstAmount.toLocaleString("en-MY", {
                                     minimumFractionDigits: 2,
                                     maximumFractionDigits: 2,
                                   })}
@@ -5901,10 +5900,11 @@ export default function POSBilling() {
                           Financial Option
                         </span>
                         <div className="grid grid-cols-4 gap-1.5">
-                          {POS_PAYMENT_MODES.map((mode) => (
+                          {POS_PAYMENT_MODES.map((mode, i) => (
                             <button
                               key={mode}
                               type="button"
+                              style={i >= 8 ? { gridColumn: "span 2" } : undefined}
                               onClick={() => {
                                 if (mode === "CREDIT") {
                                   setShowAdvanceSaveModal(false);
@@ -5933,7 +5933,7 @@ export default function POSBilling() {
                           Grand Total
                         </span>
                         <span className="text-xl text-[#111111] font-black font-mono">
-                          RM
+                          RM{" "}
                           {grandTotal.toLocaleString("en-MY", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -6005,7 +6005,7 @@ export default function POSBilling() {
                               Total Received
                             </span>
                             <span className="font-black text-sm text-[#111111] font-mono">
-                              RM
+                              RM{" "}
                               {(splitCash + splitGpay).toLocaleString("en-MY", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
@@ -6018,7 +6018,7 @@ export default function POSBilling() {
                                 Balance Remaining
                               </span>
                               <span className="font-black text-sm text-[#DC2626] font-mono">
-                                RM
+                                RM{" "}
                                 {(grandTotal - (splitCash + splitGpay)).toLocaleString("en-MY", {
                                   minimumFractionDigits: 2,
                                   maximumFractionDigits: 2,
@@ -6031,7 +6031,7 @@ export default function POSBilling() {
                                 Change to Return
                               </span>
                               <span className="font-black text-sm text-[#00A86B] font-mono">
-                                RM
+                                RM{" "}
                                 {(splitCash + splitGpay - grandTotal).toLocaleString("en-MY", {
                                   minimumFractionDigits: 2,
                                   maximumFractionDigits: 2,
@@ -6060,8 +6060,23 @@ export default function POSBilling() {
                           />
                         </div>
                       ) : (
-                        <div className="bg-[#FFFFFF]/40 border border-black/10 rounded-xl p-4 mt-2 text-xs font-semibold text-[#000000]">
-                          Collect RM{formatINR(grandTotal)} by {methodLabel(paymentMode)}, then complete the sale.
+                        <div className="bg-[#FFFFFF]/40 border border-black/10 rounded-xl p-4 mt-2">
+                          <span className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider mb-0.5">
+                            {methodLabel(paymentMode)} Payment
+                          </span>
+                          <label className="block text-[10px] font-bold text-[#000000] mb-2.5">
+                            Amount to Collect (RM)
+                          </label>
+                          <input
+                            type="text"
+                            readOnly
+                            tabIndex={-1}
+                            className="w-full bg-black/[0.03] border border-black/10 rounded-lg px-3 py-2 text-base font-bold text-[#000000] focus:outline-none cursor-default"
+                            value={formatINR(grandTotal)}
+                          />
+                          <p className="mt-1.5 text-[10px] font-semibold text-black/60">
+                            Take the full amount by {methodLabel(paymentMode)}, then complete the sale.
+                          </p>
                         </div>
                       )}
 
@@ -6074,7 +6089,7 @@ export default function POSBilling() {
                           <span
                             className={`font-black text-sm font-mono ${cashReceived >= grandTotal ? "text-[#00A86B]" : "text-brand-dark"}`}
                           >
-                            RM
+                            RM{" "}
                             {Math.max(
                               0,
                               cashReceived - grandTotal,
@@ -6147,7 +6162,7 @@ export default function POSBilling() {
                 <div className="bg-[#FEF3C7] border border-[#F59E0B]/40 rounded-lg p-3">
                   <div className="flex justify-between text-[10px] font-bold text-[#78350F] uppercase tracking-wider">
                     <span>Order Total</span>
-                    <span>RM{formatINR(grandTotal)}</span>
+                    <span>RM {formatINR(grandTotal)}</span>
                   </div>
                 </div>
 
@@ -6164,7 +6179,7 @@ export default function POSBilling() {
                   />
                   {typeof advDeposit === "number" && advDeposit > 0 && (
                     <p className="mt-1.5 text-[10px] font-bold text-[#7C5A52]">
-                      Balance due: RM{formatINR(Math.max(0, grandTotal - Number(advDeposit)))}
+                      Balance due: RM {formatINR(Math.max(0, grandTotal - Number(advDeposit)))}
                     </p>
                   )}
                 </div>
@@ -6205,7 +6220,7 @@ export default function POSBilling() {
                         const diff = Math.round(((Number(advDeposit) || 0) - ((Number(advSplitCash) || 0) + (Number(advSplitGpay) || 0))) * 100) / 100;
                         return (
                           <p className={`text-[10px] font-bold ${diff === 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                            {diff === 0 ? "Split matches the deposit" : diff > 0 ? `RM${formatINR(diff)} still short of the deposit` : `RM${formatINR(-diff)} more than the deposit`}
+                            {diff === 0 ? "Split matches the deposit" : diff > 0 ? `RM ${formatINR(diff)} still short of the deposit` : `RM ${formatINR(-diff)} more than the deposit`}
                           </p>
                         );
                       })()}
@@ -6290,11 +6305,11 @@ export default function POSBilling() {
                             <div>
                               <p className="text-sm font-extrabold text-black">{it.snapshot_name}</p>
                               <p className="text-xs text-slate-500 mt-0.5">
-                                Qty: {it.quantity} × RM{Number(it.snapshot_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                Qty: {it.quantity} × RM {Number(it.snapshot_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </p>
                             </div>
                             <p className="text-sm font-extrabold text-black">
-                              RM{(Number(it.snapshot_price) * it.quantity).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              RM {(Number(it.snapshot_price) * it.quantity).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </p>
                           </div>
                         ))}
@@ -6305,19 +6320,19 @@ export default function POSBilling() {
                         <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2.5">
                           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">TOTAL</p>
                           <p className="text-base font-black text-black mt-0.5">
-                            RM{storedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            RM {storedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
                         </div>
                         <div className="bg-[#ECFDF5] border border-emerald-200 rounded-xl p-2.5">
                           <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">PAID</p>
                           <p className="text-base font-black text-emerald-700 mt-0.5">
-                            RM{storedPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            RM {storedPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
                         </div>
                         <div className="bg-[#FEF2F2] border border-rose-200 rounded-xl p-2.5">
                           <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">BALANCE</p>
                           <p className="text-base font-black text-rose-600 mt-0.5">
-                            RM{storedBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            RM {storedBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </p>
                         </div>
                       </div>
@@ -6370,7 +6385,7 @@ export default function POSBilling() {
                               const diff = Math.round((finalAmountToCollect - ((Number(recvSplitCash) || 0) + (Number(recvSplitGpay) || 0))) * 100) / 100;
                               return (
                                 <p className={`text-[11px] font-bold ${diff === 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                                  {diff === 0 ? "Split matches the balance" : diff > 0 ? `RM${formatINR(diff)} still short` : `RM${formatINR(-diff)} extra`}
+                                  {diff === 0 ? "Split matches the balance" : diff > 0 ? `RM ${formatINR(diff)} still short` : `RM ${formatINR(-diff)} extra`}
                                 </p>
                               );
                             })()}
@@ -6384,13 +6399,13 @@ export default function POSBilling() {
                           FINAL AMOUNT TO COLLECT
                         </p>
                         <p className="text-3xl font-black text-emerald-800 tracking-tight mt-1">
-                          RM{finalAmountToCollect.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          RM {finalAmountToCollect.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
                       </div>
 
                       {/* Yellow info note */}
                       <div className="bg-[#FEF9C3] border border-[#FDE047] rounded-xl p-3 text-xs text-[#854D0E] font-medium leading-relaxed">
-                        Confirmation marks the order Completed, creates one official invoice, and recognizes the full RM{storedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} as revenue.
+                        Confirmation marks the order Completed, creates one official invoice, and recognizes the full RM {storedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} as revenue.
                       </div>
 
                       {/* CONFIRM FINAL PAYMENT button */}
@@ -6444,9 +6459,9 @@ export default function POSBilling() {
                       <div key={it.id} className="flex justify-between items-center p-2.5 text-xs">
                         <div>
                           <p className="font-bold text-black">{it.snapshot_name}</p>
-                          <p className="text-[10px] text-[#7C5A52]">Qty: {it.quantity} × RM{Number(it.snapshot_price).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                          <p className="text-[10px] text-[#7C5A52]">Qty: {it.quantity} × RM {Number(it.snapshot_price).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                         </div>
-                        <p className="font-black text-black">RM{(Number(it.snapshot_price) * it.quantity).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                        <p className="font-black text-black">RM {(Number(it.snapshot_price) * it.quantity).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                       </div>
                     ))}
                   </div>
@@ -6458,15 +6473,15 @@ export default function POSBilling() {
                         <div className="grid grid-cols-3 gap-2 text-center">
                           <div className="bg-[#F4F4F5] border border-black/10 rounded-lg p-2.5">
                             <p className="text-[9px] font-bold text-[#7C5A52] uppercase tracking-wider">Total</p>
-                            <p className="text-sm font-black text-black">RM{selTotals.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                            <p className="text-sm font-black text-black">RM {selTotals.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                           </div>
                           <div className="bg-[#DCFCE7] border border-[#16A34A]/30 rounded-lg p-2.5">
                             <p className="text-[9px] font-bold text-[#166534] uppercase tracking-wider">Paid</p>
-                            <p className="text-sm font-black text-[#166534]">RM{selTotals.paid.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                            <p className="text-sm font-black text-[#166534]">RM {selTotals.paid.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                           </div>
                           <div className="bg-[#FEE2E2] border border-[#DC2626]/30 rounded-lg p-2.5">
                             <p className="text-[9px] font-bold text-[#991B1B] uppercase tracking-wider">Balance</p>
-                            <p className="text-sm font-black text-[#991B1B]">RM{selTotals.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                            <p className="text-sm font-black text-[#991B1B]">RM {selTotals.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                           </div>
                         </div>
 
@@ -6474,24 +6489,24 @@ export default function POSBilling() {
                           <div className="bg-[#F9FAFB] border border-black/10 rounded-lg p-2.5 text-[11px] space-y-1">
                             <div className="flex justify-between text-[#7C5A52]">
                               <span>Subtotal</span>
-                              <span>RM{selTotals.subtotal.toFixed(2)}</span>
+                              <span>RM {selTotals.subtotal.toFixed(2)}</span>
                             </div>
                             {selTotals.discount > 0 && (
                               <div className="flex justify-between text-[#111111] font-bold">
                                 <span>{selTotals.discountType === "PERCENT" ? `Discount (${selTotals.discountValue}%)` : "Manual Discount"}</span>
-                                <span>-RM{selTotals.discount.toFixed(2)}</span>
+                                <span>-RM {selTotals.discount.toFixed(2)}</span>
                               </div>
                             )}
                             {selTotals.gst > 0 && (
                               <div className="flex justify-between text-[#7C5A52]">
                                 <span>SST ({selTotals.gstRate}%)</span>
-                                <span>+RM{selTotals.gst.toFixed(2)}</span>
+                                <span>+RM {selTotals.gst.toFixed(2)}</span>
                               </div>
                             )}
                             {selTotals.deliveryFee > 0 && (
                               <div className="flex justify-between text-[#7C5A52]">
                                 <span>Delivery</span>
-                                <span>RM{selTotals.deliveryFee.toFixed(2)}</span>
+                                <span>RM {selTotals.deliveryFee.toFixed(2)}</span>
                               </div>
                             )}
                           </div>
@@ -6597,7 +6612,7 @@ export default function POSBilling() {
                 const ready = periodOrders.filter((a) => a.status === "READY").length;
                 const completed = periodOrders.filter((a) => a.status === "COMPLETED").length;
                 const cards = [
-                  { label: "Outstanding Balance", value: `RM${outstanding.toLocaleString("en-MY", { minimumFractionDigits: 2 })}`, icon: <Banknote className="w-5 h-5 text-[#DC2626]" />, tile: "bg-[#FEE2E2]" },
+                  { label: "Outstanding Balance", value: `RM ${outstanding.toLocaleString("en-MY", { minimumFractionDigits: 2 })}`, icon: <Banknote className="w-5 h-5 text-[#DC2626]" />, tile: "bg-[#FEE2E2]" },
                   { label: "Ready For Collection", value: String(ready), icon: <Package className="w-5 h-5 text-[#2563EB]" />, tile: "bg-[#DBEAFE]" },
                   { label: "Completed Deposits", value: String(completed), icon: <CheckCircle2 className="w-5 h-5 text-[#16A34A]" />, tile: "bg-[#DCFCE7]" },
                 ];
@@ -6697,9 +6712,9 @@ export default function POSBilling() {
                       <div className="font-bold text-black truncate">{a.customer_name || "Guest"}</div>
                       <div className="font-mono font-bold text-black">{a.customer_phone || "—"}</div>
                       <div>
-                        <p className="text-sm font-black text-brand">RM{rowTotals.total.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
-                        <p className="text-[10px] font-bold text-[#16A34A]">Paid RM{rowTotals.paid.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
-                        <p className="text-[10px] font-bold text-[#DC2626]">Balance RM{rowTotals.balance.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
+                        <p className="text-sm font-black text-brand">RM {rowTotals.total.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
+                        <p className="text-[10px] font-bold text-[#16A34A]">Paid RM {rowTotals.paid.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
+                        <p className="text-[10px] font-bold text-[#DC2626]">Balance RM {rowTotals.balance.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
                       </div>
                       <div>
                         <DateParts
@@ -7058,7 +7073,7 @@ export default function POSBilling() {
                                 </div>
                               </td>
                               <td className="p-4 text-sm font-black text-[#111111]">
-                                RM{order.grandTotal.toLocaleString()}
+                                RM {order.grandTotal.toLocaleString()}
                               </td>
                               <td className="p-4 text-right">
                                 <div className="flex flex-row items-center justify-end gap-1.5">
@@ -7350,7 +7365,7 @@ export default function POSBilling() {
                       </div>
                     </div>
                     <div className="text-xl font-black text-[#000000] mb-1">
-                      RM{todayRevenue.toLocaleString()}
+                      RM {todayRevenue.toLocaleString()}
                     </div>
                     <div className="text-[9px] text-[#000000] font-semibold">
                       Completed today
@@ -7476,7 +7491,7 @@ export default function POSBilling() {
                                     pcs
                                   </td>
                                   <td className="p-3 text-xs font-black text-[#111111] text-right">
-                                    RM{order.grandTotal.toLocaleString()}
+                                    RM {order.grandTotal.toLocaleString()}
                                   </td>
                                 </tr>
                               ))}
@@ -7513,7 +7528,7 @@ export default function POSBilling() {
                               />
                             </div>
                             <span className="text-[11px] font-black text-[#000000] w-12 text-right">
-                              RM{todayOfflineRevenue.toLocaleString()}
+                              RM {todayOfflineRevenue.toLocaleString()}
                             </span>
                           </div>
                           <div className="flex items-center gap-3">
@@ -7529,7 +7544,7 @@ export default function POSBilling() {
                               />
                             </div>
                             <span className="text-[11px] font-black text-[#000000] w-12 text-right">
-                              RM{todayOnlineRevenue.toLocaleString()}
+                              RM {todayOnlineRevenue.toLocaleString()}
                             </span>
                           </div>
                         </div>
@@ -7561,7 +7576,7 @@ export default function POSBilling() {
                                     {item.name}
                                   </span>
                                   <span className="text-xs font-black text-[#111111]">
-                                    RM{item.revenue.toLocaleString()}
+                                    RM {item.revenue.toLocaleString()}
                                   </span>
                                 </div>
                                 <div className="h-1.5 bg-[#F3F4F6] rounded-full overflow-hidden">
@@ -7638,7 +7653,7 @@ export default function POSBilling() {
                           </div>
                         </div>
                         <div className="text-2xl font-black text-[#111111]">
-                          RM
+                          RM{" "}
                           {gstRevenue.toLocaleString("en-MY", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -7660,7 +7675,7 @@ export default function POSBilling() {
                           </div>
                         </div>
                         <div className="text-2xl font-black text-[#059669]">
-                          + RM
+                          + RM{" "}
                           {nonGstRevenue.toLocaleString("en-MY", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -7682,7 +7697,7 @@ export default function POSBilling() {
                           </div>
                         </div>
                         <div className="text-2xl font-black text-[#B91C1C]">
-                          − RM
+                          − RM{" "}
                           {analyticsExpensesTotal.toLocaleString("en-MY", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -7731,7 +7746,7 @@ export default function POSBilling() {
                               : "text-rose-600"
                           }`}
                         >
-                          RM
+                          RM{" "}
                           {(
                             gstRevenue +
                             nonGstRevenue -
@@ -7758,7 +7773,7 @@ export default function POSBilling() {
                       </div>
                     </div>
                     <div className="text-xl font-black text-[#000000] mb-1">
-                      RM
+                      RM{" "}
                       {totalRevenueAmount.toLocaleString("en-MY", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -7766,7 +7781,7 @@ export default function POSBilling() {
                     </div>
                     <div className="text-[9px] text-[#000000] font-semibold">
                       {analyticsGstFilter === "all"
-                        ? `SST (RM${gstRevenue.toLocaleString("en-MY")}) + Non-SST (RM${nonGstRevenue.toLocaleString("en-MY")})`
+                        ? `SST (RM ${gstRevenue.toLocaleString("en-MY")}) + Non-SST (RM ${nonGstRevenue.toLocaleString("en-MY")})`
                         : "POS + manual combined"}
                     </div>
                   </div>
@@ -7798,7 +7813,7 @@ export default function POSBilling() {
                       </div>
                     </div>
                     <div className="text-xl font-black text-[#000000] mb-1">
-                      RM
+                      RM{" "}
                       {offlineRevenue.toLocaleString("en-MY", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -7819,7 +7834,7 @@ export default function POSBilling() {
                       </div>
                     </div>
                     <div className="text-xl font-black text-[#000000] mb-1">
-                      RM
+                      RM{" "}
                       {onlineRevenue.toLocaleString("en-MY", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -7927,7 +7942,7 @@ export default function POSBilling() {
                         </div>
                       </div>
                       <div className="text-xl font-black text-[#000000] mb-1">
-                        RM
+                        RM{" "}
                         {b.amount.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                       <div className="text-[9px] text-[#000000] font-semibold">{b.bills} bill{b.bills === 1 ? "" : "s"}</div>
@@ -7935,7 +7950,7 @@ export default function POSBilling() {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-500 font-semibold mb-4 px-1">
-                  {payTotals.splitBills} bill{payTotals.splitBills === 1 ? "" : "s"} used more than one method (RM{formatINR(payTotals.splitAmount)}); each part is counted under its own method.
+                  {payTotals.splitBills} bill{payTotals.splitBills === 1 ? "" : "s"} used more than one method (RM {formatINR(payTotals.splitAmount)}); each part is counted under its own method.
                 </p>
 
                 {/* Credit and Advance orders */}
@@ -7948,7 +7963,7 @@ export default function POSBilling() {
                       </div>
                     </div>
                     <div className="text-xl font-black text-rose-600 mb-1">
-                      RM{payTotals.credit.outstanding.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      RM {payTotals.credit.outstanding.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                     <div className="text-[9px] text-[#000000] font-semibold">
                       Outstanding · {payTotals.credit.outstandingBills} unpaid bill{payTotals.credit.outstandingBills === 1 ? "" : "s"}
@@ -7956,7 +7971,7 @@ export default function POSBilling() {
                     <div className="mt-2 pt-2 border-t border-black/10 flex justify-between text-[10px] font-bold">
                       <span>Collected ({payTotals.credit.collectedBills})</span>
                       <span className="text-emerald-600">
-                        RM{payTotals.credit.collected.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        RM {payTotals.credit.collected.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="text-[9px] text-slate-500 font-semibold mt-1">Collected credit is counted above by how it was paid.</div>
@@ -7970,7 +7985,7 @@ export default function POSBilling() {
                       </div>
                     </div>
                     <div className="text-xl font-black text-amber-700 mb-1">
-                      RM{payTotals.advance.pending.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      RM {payTotals.advance.pending.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                     <div className="text-[9px] text-[#000000] font-semibold">
                       Balance pending · {payTotals.advance.pendingBills} open order{payTotals.advance.pendingBills === 1 ? "" : "s"}
@@ -7978,7 +7993,7 @@ export default function POSBilling() {
                     <div className="mt-2 pt-2 border-t border-black/10 flex justify-between text-[10px] font-bold">
                       <span>Deposits received ({payTotals.advance.depositBills})</span>
                       <span className="text-emerald-600">
-                        RM{payTotals.advance.deposits.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        RM {payTotals.advance.deposits.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="text-[9px] text-slate-500 font-semibold mt-1">Deposits are counted above; not revenue until the order is completed.</div>
@@ -8001,11 +8016,11 @@ export default function POSBilling() {
                           </h3>
                           <div className="flex items-center gap-3">
                             <span className="text-xl font-black text-[#000000]">
-                              RM{totalYearRevenue.toLocaleString()}
+                              RM {totalYearRevenue.toLocaleString()}
                             </span>
                             {avgMonthRevenue > 0 && (
                               <span className="bg-[#FFFFFF] border border-black/10 text-[#111111] px-2 py-0.5 rounded text-[10px] font-bold">
-                                Avg RM
+                                Avg RM{" "}
                                 {Math.round(avgMonthRevenue).toLocaleString()}
                                 /mo
                               </span>
@@ -8031,8 +8046,8 @@ export default function POSBilling() {
                                 <span className="text-[8px] font-black text-[#111111] h-3 flex items-end">
                                   {monthRevenue[i] > 0
                                     ? monthRevenue[i] >= 1000
-                                      ? `RM${(monthRevenue[i] / 1000).toFixed(1)}k`
-                                      : `RM${monthRevenue[i]}`
+                                      ? `RM ${(monthRevenue[i] / 1000).toFixed(1)}k`
+                                      : `RM ${monthRevenue[i]}`
                                     : ""}
                                 </span>
 
@@ -8041,7 +8056,7 @@ export default function POSBilling() {
                                   <div className="text-[9px] text-white/70 font-semibold mb-0.5">
                                     {monthNames[i]}
                                   </div>
-                                  RM{(monthRevenue[i] || 0).toLocaleString()}
+                                  RM {(monthRevenue[i] || 0).toLocaleString()}
                                   <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#000000]"></div>
                                 </div>
                                 <div
@@ -8071,7 +8086,7 @@ export default function POSBilling() {
                             </span>
                           </h3>
                           <p className="text-[10px] text-[#000000] font-semibold mt-1">
-                            RM
+                            RM{" "}
                             {weekRevenue
                               .reduce((a, b) => a + b, 0)
                               .toLocaleString()}{" "}
@@ -8094,7 +8109,7 @@ export default function POSBilling() {
                             >
                               <span className="text-[9px] font-black text-[#111111]">
                                 {weekRevenue[i] > 0
-                                  ? `RM${weekRevenue[i] >= 1000 ? (weekRevenue[i] / 1000).toFixed(1) + "k" : weekRevenue[i]}`
+                                  ? `RM ${weekRevenue[i] >= 1000 ? (weekRevenue[i] / 1000).toFixed(1) + "k" : weekRevenue[i]}`
                                   : ""}
                               </span>
 
@@ -8103,7 +8118,7 @@ export default function POSBilling() {
                                 <div className="text-[9px] text-white/70 font-semibold mb-0.5">
                                   {dayNames[i]}
                                 </div>
-                                RM{(weekRevenue[i] || 0).toLocaleString()}
+                                RM {(weekRevenue[i] || 0).toLocaleString()}
                                 <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#000000]"></div>
                               </div>
 
@@ -8199,7 +8214,7 @@ export default function POSBilling() {
                                     {item.name}
                                   </span>
                                   <span className="text-xs font-black text-[#111111]">
-                                    RM{item.revenue.toLocaleString()}
+                                    RM {item.revenue.toLocaleString()}
                                   </span>
                                 </div>
                                 <div className="h-1.5 bg-[#F3F4F6] rounded-full overflow-hidden">
@@ -8320,7 +8335,7 @@ export default function POSBilling() {
                                     {item.qty} pcs
                                   </td>
                                   <td className="p-3 text-xs font-black text-[#111111] text-right">
-                                    RM{item.revenue.toLocaleString()}
+                                    RM {item.revenue.toLocaleString()}
                                   </td>
                                   <td className="p-3 w-1/4">
                                     <div className="flex items-center gap-3">
@@ -8361,7 +8376,7 @@ export default function POSBilling() {
                       <Percent className="w-4 h-4 text-[#111111]" />
                     </div>
                     <span className="text-2xl font-black text-[#111111]">
-                      RM
+                      RM{" "}
                       {analyticsFilteredOrders
                         .reduce((acc, o) => acc + o.discount, 0)
                         .toLocaleString()}
@@ -8391,7 +8406,7 @@ export default function POSBilling() {
                       <Banknote className="w-4 h-4 text-[#10B981]" />
                     </div>
                     <span className="text-2xl font-black text-[#000000]">
-                      RM
+                      RM{" "}
                       {Math.round(
                         analyticsFilteredOrders.filter((o) => o.discount > 0)
                           .length > 0
@@ -8501,10 +8516,10 @@ export default function POSBilling() {
                                     {order.customerPhone || "-"}
                                   </td>
                                   <td className="p-3 text-xs font-bold text-right text-[#000000]">
-                                    RM{order.grandTotal.toLocaleString()}
+                                    RM {order.grandTotal.toLocaleString()}
                                   </td>
                                   <td className="p-3 text-xs font-black text-brand-dark text-right">
-                                    -RM{order.discount.toLocaleString()}
+                                    -RM {order.discount.toLocaleString()}
                                   </td>
                                 </tr>
                               ))
@@ -8594,7 +8609,7 @@ export default function POSBilling() {
               {[
                 {
                   label: "Total Expenses",
-                  value: `RM${expenseStats.total.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  value: `RM ${expenseStats.total.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
                   icon: <Coins className="w-5 h-5 text-[#DC2626]" />,
                   tile: "bg-[#FEE2E2]",
                 },
@@ -8780,7 +8795,7 @@ export default function POSBilling() {
                               {row.category}
                             </span>
                             <span className="text-xs font-black text-[#000000]">
-                              RM
+                              RM{" "}
                               {row.amount.toLocaleString("en-MY", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
@@ -8910,7 +8925,7 @@ export default function POSBilling() {
                             </span>
                           </td>
                           <td className="p-3 text-right text-sm font-black text-[#B91C1C] whitespace-nowrap">
-                            − RM
+                            − RM{" "}
                             {e.amount.toLocaleString("en-MY", {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
@@ -8950,7 +8965,7 @@ export default function POSBilling() {
                           Total ({expensePeriod})
                         </td>
                         <td className="p-3 text-right text-sm font-black text-[#B91C1C] whitespace-nowrap">
-                          − RM
+                          − RM{" "}
                           {expenseStats.total.toLocaleString("en-MY", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -9134,7 +9149,7 @@ export default function POSBilling() {
           const cards = [
             { label: "Products", value: String(inventoryProducts.length), sub: `${categories.length} categories`, Icon: Boxes, tile: "bg-brand/15 text-brand-dark" },
             { label: "Units In Stock", value: units.toLocaleString("en-MY"), sub: "Across all products", Icon: Package, tile: "bg-[#DBEAFE] text-[#2563EB]" },
-            { label: "Stock Value", value: `RM${value.toLocaleString("en-MY", { maximumFractionDigits: 0 })}`, sub: "At selling price", Icon: Banknote, tile: "bg-[#DCFCE7] text-[#16A34A]" },
+            { label: "Stock Value", value: `RM ${value.toLocaleString("en-MY", { maximumFractionDigits: 0 })}`, sub: "At selling price", Icon: Banknote, tile: "bg-[#DCFCE7] text-[#16A34A]" },
             { label: "Need Restock", value: String(lowStockProducts.length), sub: outOfStockCount > 0 ? `${outOfStockCount} out of stock` : "Low or out of stock", Icon: AlertTriangle, tile: "bg-[#FEE2E2] text-[#DC2626]" },
           ];
           return (
@@ -9495,10 +9510,10 @@ export default function POSBilling() {
                                   return (
                                     <>
                                       <p className="text-sm font-black text-brand whitespace-nowrap">
-                                        {pr.min === pr.max ? `RM${fmt(pr.min)}` : `RM${short(pr.min)} – RM${short(pr.max)}`}
+                                        {pr.min === pr.max ? `RM ${fmt(pr.min)}` : `RM ${short(pr.min)} – RM ${short(pr.max)}`}
                                       </p>
                                       <p className="text-[10px] font-bold text-black/45 whitespace-nowrap">
-                                        Cost {co.min === co.max ? `RM${fmt(co.min)}` : `RM${short(co.min)} – RM${short(co.max)}`}
+                                        Cost {co.min === co.max ? `RM ${fmt(co.min)}` : `RM ${short(co.min)} – RM ${short(co.max)}`}
                                       </p>
                                     </>
                                   );
@@ -9507,7 +9522,7 @@ export default function POSBilling() {
                               <td className="px-4 py-3.5 text-right text-sm font-black text-black">
                                 {p.variants && p.variants.length > 0
                                   ? <span title="See each size / colour in the variant rows" className="inline-block rounded-lg border border-[#C9A063]/40 bg-brand-soft px-2 py-1 text-[10px] font-black uppercase tracking-wider text-brand-dark">Variant</span>
-                                  : `RM${productStockValue(p).toLocaleString("en-MY", { maximumFractionDigits: 0 })}`}
+                                  : `RM ${productStockValue(p).toLocaleString("en-MY", { maximumFractionDigits: 0 })}`}
                               </td>
                               <td className="px-4 py-3.5">
                                 <div className="flex flex-col items-start gap-1">
@@ -9616,11 +9631,11 @@ export default function POSBilling() {
                                       </div>
                                     </td>
                                     <td className="px-4 py-2.5 text-right">
-                                      <p className="text-xs font-black text-brand">RM{vPrice.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
-                                      <p className="text-[10px] font-bold text-black/45">Cost RM{vCost.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
+                                      <p className="text-xs font-black text-brand">RM {vPrice.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
+                                      <p className="text-[10px] font-bold text-black/45">Cost RM {vCost.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</p>
                                     </td>
                                     <td className="px-4 py-2.5 text-right text-xs font-black text-black">
-                                      RM{(Math.max(0, v.stock) * vPrice).toLocaleString("en-MY", { maximumFractionDigits: 0 })}
+                                      RM {(Math.max(0, v.stock) * vPrice).toLocaleString("en-MY", { maximumFractionDigits: 0 })}
                                     </td>
                                     <td className="px-4 py-2.5">
                                       <span className={`rounded-lg border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider ${vStatus.cls}`}>{vStatus.label}</span>
@@ -9772,10 +9787,10 @@ export default function POSBilling() {
                       </div>
                       <div className="text-right">
                         <div className="text-sm font-bold text-[#000000]">
-                          RM{(item.price * item.qty).toLocaleString()}
+                          RM {(item.price * item.qty).toLocaleString()}
                         </div>
                         <div className="text-[10px] text-[#000000] font-medium">
-                          {item.qty} x RM{item.price.toLocaleString()}
+                          {item.qty} x RM {item.price.toLocaleString()}
                         </div>
                       </div>
                     </div>
@@ -9786,7 +9801,7 @@ export default function POSBilling() {
                   {/* Full split-up, calculated the same way as the bill: discount, coupon, SST (included / added), delivery */}
                   {(() => {
                     const bt = getOrderTotals(selectedOrder);
-                    const money = (n: number) => `RM${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    const money = (n: number) => `RM ${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                     const line = (label: string, value: string, cls = "text-[#000000]") => (
                       <div key={label} className="flex justify-between text-sm">
                         <span className="text-[#000000] font-semibold">{label}</span>
@@ -9994,7 +10009,7 @@ export default function POSBilling() {
         )}
 
         {/* OUTSTANDING CREDITS TAB */}
-        {role === "admin" && activeTab === "outstanding_credits" && (
+        {activeTab === "outstanding_credits" && (
           <div className="max-w-7xl mx-auto w-full pb-8">
             <OutstandingCredits
               orders={orders as any}
@@ -10018,7 +10033,7 @@ export default function POSBilling() {
                 }
               }}
               onPrintInvoice={(invId) => setPrintModalData({ id: invId, type: "invoice" })}
-              onDeleteOrder={(orderId) => void handleDeleteOrder(orderId)}
+              onDeleteOrder={role === "admin" ? (orderId) => void handleDeleteOrder(orderId) : undefined}
               onOrdersUpdated={async () => {
                 await fetchData();
               }}

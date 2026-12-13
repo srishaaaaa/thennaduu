@@ -6,7 +6,7 @@ import { buildUpiLink, isValidUpiId, newPaymentNote } from "@/lib/upi";
 
 const money = (n: number) => {
   const v = Math.round((Number(n) || 0) * 100) / 100;
-  return `RM${v.toLocaleString("en-MY", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `RM ${v.toLocaleString("en-MY", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
 };
 
 /**

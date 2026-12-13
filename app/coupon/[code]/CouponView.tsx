@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Copy, Check, Download, Loader2, MapPin, Phone, AtSign } from "lucide-react";
-import { buildCouponPdf, couponPdfFileName } from "@/lib/couponPdf";
 import { normalizeHex, shadeHex, themeCssVars, DEFAULT_CARD_COLOR } from "@/lib/shopTheme";
 
 export type CouponCardData = {
@@ -46,30 +45,9 @@ const FOIL = "bg-gradient-to-b from-[var(--cp-hi)] via-[var(--cp-mid)] to-brand 
 const PAGE_BG =
   "bg-[radial-gradient(ellipse_at_top,var(--cp-glow)_0%,#0B0809_45%,#050505_100%)]";
 
-/** Loads the logo and shrinks it to a small JPEG so the PDF stays light. */
-async function logoDataUrl(): Promise<string | null> {
-  try {
-    const img = new Image();
-    img.src = "/icon.png";
-    await img.decode();
-    const size = 320;
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.fillStyle = "#FFFFFF"; // the logo sits on white
-    ctx.fillRect(0, 0, size, size);
-    ctx.drawImage(img, 0, 0, size, size);
-    return canvas.toDataURL("image/jpeg", 0.9);
-  } catch {
-    return null;
-  }
-}
-
-async function downloadPdf(shop: Shop, c: CouponCardData, customerName: string) {
-  const [{ jsPDF }, logo] = await Promise.all([import("jspdf"), logoDataUrl()]);
-  buildCouponPdf(jsPDF, shop, c, customerName, logo, couponTheme(shop.color).brand).save(couponPdfFileName(shop, c));
+async function downloadImage(shop: Shop, c: CouponCardData, customerName: string) {
+  const { downloadCouponImage } = await import("@/lib/couponImage");
+  await downloadCouponImage(shop, c, customerName, couponTheme(shop.color).brand);
 }
 
 /** Small gold diamond ornament flanked by hairlines. */
@@ -134,9 +112,9 @@ export default function CouponView({ shop, coupon, customerName }: { shop: Shop;
     setBusy(true);
     setError("");
     try {
-      await downloadPdf(shop, coupon, customerName);
+      await downloadImage(shop, coupon, customerName);
     } catch {
-      setError("Could not create the PDF. Please try again.");
+      setError("Could not create the coupon image. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -144,7 +122,7 @@ export default function CouponView({ shop, coupon, customerName }: { shop: Shop;
 
   const details = [
     { k: "Valid Till", v: coupon.expiry ? fmtDate(coupon.expiry) : "No expiry" },
-    { k: "Minimum Bill", v: coupon.minOrder > 0 ? `RM${inr(coupon.minOrder)}` : "None" },
+    { k: "Minimum Bill", v: coupon.minOrder > 0 ? `RM ${inr(coupon.minOrder)}` : "None" },
     { k: "Redeem At", v: "Billing counter" },
   ];
 
@@ -204,7 +182,7 @@ export default function CouponView({ shop, coupon, customerName }: { shop: Shop;
               <span className="pb-2 font-serif text-xl font-semibold uppercase tracking-[0.35em] text-[#F5ECEF] md:text-2xl">Off</span>
             </div>
             <p className="mt-2 font-serif text-[15px] italic text-[#B8ABB0]">
-              {coupon.minOrder > 0 ? `on your purchase of RM${inr(coupon.minOrder)} and above` : "on your next purchase with us"}
+              {coupon.minOrder > 0 ? `on your purchase of RM ${inr(coupon.minOrder)} and above` : "on your next purchase with us"}
             </p>
 
             {/* Code */}

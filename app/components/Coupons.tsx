@@ -33,7 +33,7 @@ type Filter = 'all' | 'everyone' | 'sent_only';
 
 const EMPTY_FORM = { code: '', percentage: '', expiry_date: '', usage_limit: '', min_order_value: '', sent_only: false };
 
-const inr = (n: number) => `RM${Number(n || 0).toLocaleString('en-MY')}`;
+const inr = (n: number) => `RM ${Number(n || 0).toLocaleString('en-MY')}`;
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' });
 

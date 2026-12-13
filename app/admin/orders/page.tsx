@@ -363,7 +363,7 @@ export default function AdminOrdersPage() {
                     Total Realized Sales
                   </p>
                   <p className="text-xl font-black text-[#111111] mt-1 font-mono">
-                    RM{formatINR(totalRevenue)}
+                    RM {formatINR(totalRevenue)}
                   </p>
                   <p className="text-[10px] text-gray-400 mt-0.5">
                     Across {totalOrdersCount} completed bills
@@ -397,7 +397,7 @@ export default function AdminOrdersPage() {
                     Total Taxable Value
                   </p>
                   <p className="text-xl font-black text-gray-900 mt-1 font-mono">
-                    RM{formatINR(totalTaxable)}
+                    RM {formatINR(totalTaxable)}
                   </p>
                   <p className="text-[10px] text-gray-400 mt-0.5">
                     Excludes SST &amp; delivery
@@ -414,7 +414,7 @@ export default function AdminOrdersPage() {
                     Average Bill Value
                   </p>
                   <p className="text-xl font-black text-gray-900 mt-1 font-mono">
-                    RM{formatINR(avgBillValue)}
+                    RM {formatINR(avgBillValue)}
                   </p>
                   <p className="text-[10px] text-gray-400 mt-0.5">
                     Per finalized customer sale
@@ -570,13 +570,13 @@ export default function AdminOrdersPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-gray-600">
-                          RM{formatINR(subtotal)}
+                          RM {formatINR(subtotal)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-gray-600">
-                          {gstAmount > 0 ? `RM${formatINR(gstAmount)}` : "—"}
+                          {gstAmount > 0 ? `RM ${formatINR(gstAmount)}` : "—"}
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-black text-gray-950">
-                          RM{formatINR(grandTotal)}
+                          RM {formatINR(grandTotal)}
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">

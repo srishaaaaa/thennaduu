@@ -61,7 +61,7 @@ export default function CreditDueNotifier() {
 
           const amt = Number(o.balance_due ?? o.total ?? 0);
           const overdue = due < today;
-          const msg = `${overdue ? "Overdue" : "Due today"}: ${o.customer_name || "Customer"} · #${o.invoice_no || o.id} · RM${amt.toLocaleString("en-MY")}`;
+          const msg = `${overdue ? "Overdue" : "Due today"}: ${o.customer_name || "Customer"} · #${o.invoice_no || o.id} · RM ${amt.toLocaleString("en-MY")}`;
           toast.info(msg);
           try {
             if (typeof Notification !== "undefined" && Notification.permission === "granted") {

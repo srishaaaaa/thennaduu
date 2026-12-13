@@ -217,7 +217,7 @@ export default function Measurements({
           ${r.phone ? kv("Phone", r.phone) : ""}
           <div class="dash"></div>
           <div class="item">${esc(it.item_name || `Item ${idx + 1}`)}${total > 1 ? ` (${idx + 1}/${total})` : ""}</div>
-          ${kv("Qty x Price", `${it.qty || 1} x RM${Number(it.price || 0).toLocaleString("en-MY")}`)}
+          ${kv("Qty x Price", `${it.qty || 1} x RM ${Number(it.price || 0).toLocaleString("en-MY")}`)}
           ${it.due_date ? kv("Due", fmtDate(it.due_date)) : ""}
           ${info.map(([l, v]) => (v ? kv(l, v) : "")).join("")}
           <div class="dash"></div>
@@ -299,7 +299,7 @@ export default function Measurements({
           <div class="item">
             <div class="row">
               <div class="name">${esc(it.item_name || `Item ${idx + 1}`)}<span class="cnt">${total > 1 ? ` (item ${idx + 1} of ${total})` : ""}</span></div>
-              <div class="price">${it.qty > 1 ? `${esc(it.qty)} × ` : ""}RM${Number(it.price || 0).toLocaleString("en-MY")}${it.due_date ? `<br><span class="due">Due: ${esc(fmtDate(it.due_date))}</span>` : ""}</div>
+              <div class="price">${it.qty > 1 ? `${esc(it.qty)} × ` : ""}RM ${Number(it.price || 0).toLocaleString("en-MY")}${it.due_date ? `<br><span class="due">Due: ${esc(fmtDate(it.due_date))}</span>` : ""}</div>
             </div>
             <div class="info">${info.map(([l, v]) => `<div class="cell"><span>${l}</span><b>${esc(v || "-")}</b></div>`).join("")}</div>
           </div>
@@ -704,7 +704,7 @@ export default function Measurements({
                           <div className="flex items-center justify-between gap-3">
                             <div className="text-sm font-black text-[#000000]">{it.item_name || `Item ${idx + 1}`}</div>
                             <div className="text-[11px] font-bold text-black/60 shrink-0">
-                              {it.qty > 1 ? `${it.qty} × ` : ""}RM{Number(it.price || 0).toLocaleString("en-MY")}
+                              {it.qty > 1 ? `${it.qty} × ` : ""}RM {Number(it.price || 0).toLocaleString("en-MY")}
                               {it.due_date && <span className="ml-3">Due {fmtDate(it.due_date)}</span>}
                             </div>
                           </div>

@@ -385,7 +385,7 @@ export default function AdminAdvanceOrdersPage() {
                     Outstanding Balance
                   </p>
                   <p className="text-2xl font-black text-rose-600 mt-1 font-mono">
-                    RM{formatINR(outstandingBalance)}
+                    RM {formatINR(outstandingBalance)}
                   </p>
                   <p className="text-[10px] text-gray-400 mt-0.5">
                     {countPending + countReady} pending / ready orders awaiting balance
@@ -529,13 +529,13 @@ export default function AdminAdvanceOrdersPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-gray-900 font-bold">
-                          RM{formatINR(totals.grandTotal)}
+                          RM {formatINR(totals.grandTotal)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-emerald-600 font-bold">
-                          RM{formatINR(totals.paid)}
+                          RM {formatINR(totals.paid)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-black text-rose-600">
-                          RM{formatINR(totals.balance)}
+                          RM {formatINR(totals.balance)}
                         </td>
                         <td className="px-4 py-3 text-center">
                           <select
@@ -600,7 +600,7 @@ export default function AdminAdvanceOrdersPage() {
             <div className="text-center">
               <p className="text-base font-black text-gray-900">Order Completed!</p>
               <p className="text-xs text-gray-500 mt-1">
-                {completionPopup.order?.customer_name || "Customer"} — RM{Number(completionPopup.paid).toLocaleString("en-MY", { minimumFractionDigits: 2 })} collected
+                {completionPopup.order?.customer_name || "Customer"} — RM {Number(completionPopup.paid).toLocaleString("en-MY", { minimumFractionDigits: 2 })} collected
               </p>
               <p className="text-[10px] text-gray-400 mt-0.5 font-mono">
                 {completionPopup.order?.invoice_no || completionPopup.order?.invoiceNo || completionPopup.order?.id}

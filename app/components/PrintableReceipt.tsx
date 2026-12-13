@@ -169,7 +169,7 @@ export default function PrintableReceipt({ order, paper, size }: PrintableReceip
 
   if (paper === "thermal") {
     const roll = size === "58" ? 58 : 80;
-    const money = (n: number) => `RM${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const money = (n: number) => `RM ${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const num = (n: number) => n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const line = <div className="my-1 border-t border-dashed border-black" />;
     const dbl = <div className="my-1 border-t-[3px] border-double border-black" />;
@@ -432,12 +432,12 @@ export default function PrintableReceipt({ order, paper, size }: PrintableReceip
                     {index + 1}. {name}
                   </span>
                   <span className="font-mono font-bold text-xs text-zinc-900 tabular-nums whitespace-nowrap">
-                    RM{formatINR(itemTotal)}
+                    RM {formatINR(itemTotal)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-[11px] text-zinc-600 font-mono">
                   <span>Qty: <strong className="text-zinc-800 font-medium">{qty}</strong></span>
-                  <span className="tabular-nums">Rate: RM{formatINR(unitPrice)}</span>
+                  <span className="tabular-nums">Rate: RM {formatINR(unitPrice)}</span>
                 </div>
               </div>
             );
@@ -475,10 +475,10 @@ export default function PrintableReceipt({ order, paper, size }: PrintableReceip
                     {qty}
                   </td>
                   <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-zinc-600 w-[18%]">
-                    RM{formatINR(unitPrice)}
+                    RM {formatINR(unitPrice)}
                   </td>
                   <td className="py-2.5 px-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap text-zinc-900 w-[20%]">
-                    RM{formatINR(itemTotal)}
+                    RM {formatINR(itemTotal)}
                   </td>
                 </tr>
               );
