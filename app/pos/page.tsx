@@ -7892,52 +7892,97 @@ export default function POSBilling() {
                   )}
                 </div>
 
-                {/* Money received by payment method (split bills divided between their methods): one box, opens to each method */}
+                {/* Payments received (split bills divided between their methods), credit and advances: three boxes in one row */}
                 {(() => {
                   const totalReceived = payTotals.methods.reduce((t, m) => t + m.amount, 0);
                   const used = payTotals.methods.filter((m) => m.amount > 0);
                   return (
-                    <div className="bg-white border border-black/10 rounded-xl shadow-sm mb-6 overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setShowPayBreakdown((v) => !v)}
-                        aria-expanded={showPayBreakdown}
-                        className="w-full flex items-center justify-between gap-4 p-4 text-left cursor-pointer hover:bg-black/[0.02] transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">Payments Received</span>
-                          <div className="text-2xl font-black text-[#000000] mt-1">
+                    <div className="mb-8 space-y-3">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="bg-white border border-black/10 rounded-xl p-4 shadow-sm flex flex-col">
+                          <div className="flex justify-between items-start mb-3">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">Payments Received</span>
+                            <div className="w-6 h-6 rounded-full bg-black/5 flex items-center justify-center">
+                              <Banknote className="w-3 h-3 text-[#0B0B0B]" />
+                            </div>
+                          </div>
+                          <div className="text-xl font-black text-[#000000] mb-1">
                             RM {totalReceived.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </div>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-1 mb-3">
                             {used.length === 0 ? (
-                              <span className="text-[10px] font-semibold text-black/50">No payments in this period</span>
+                              <span className="text-[9px] font-semibold text-black/50">No payments in this period</span>
                             ) : (
                               used.map((m) => (
-                                <span key={m.code} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand/10 text-brand-dark">
+                                <span key={m.code} className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-brand/10 text-brand-dark">
                                   {m.label} · RM {formatINR(m.amount)}
                                 </span>
                               ))
                             )}
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowPayBreakdown((v) => !v)}
+                            aria-expanded={showPayBreakdown}
+                            className="mt-auto pt-2 border-t border-black/10 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-brand cursor-pointer hover:text-brand-dark"
+                          >
+                            {showPayBreakdown ? "Hide payment modes" : "By payment mode"}
+                            <ChevronDown className={`w-4 h-4 transition-transform ${showPayBreakdown ? "rotate-180" : ""}`} />
+                          </button>
                         </div>
-                        <span className="shrink-0 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-brand">
-                          {showPayBreakdown ? "Hide" : "By payment mode"}
-                          <ChevronDown className={`w-4 h-4 transition-transform ${showPayBreakdown ? "rotate-180" : ""}`} />
+
+                    <div className="bg-white border border-blue-200 rounded-xl p-4 shadow-sm flex flex-col">
+                      <div className="flex justify-between items-start mb-3">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Credit Sales</span>
+                        <div className="w-6 h-6 rounded-full bg-blue-50 flex items-center justify-center">
+                          <Banknote className="w-3 h-3 text-blue-600" />
+                        </div>
+                      </div>
+                      <div className="text-xl font-black text-rose-600 mb-1">
+                        RM {payTotals.credit.outstanding.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                      <div className="text-[9px] text-[#000000] font-semibold mb-3">
+                        Outstanding · {payTotals.credit.outstandingBills} unpaid bill{payTotals.credit.outstandingBills === 1 ? "" : "s"}
+                      </div>
+                      <div className="mt-auto pt-2 border-t border-black/10 flex justify-between text-[10px] font-bold">
+                        <span>Collected ({payTotals.credit.collectedBills})</span>
+                        <span className="text-emerald-600">
+                          RM {payTotals.credit.collected.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
-                      </button>
+                      </div>
+                      <div className="text-[9px] text-slate-500 font-semibold mt-1">Collected credit is counted in Payments Received.</div>
+                    </div>
+
+                    <div className="bg-white border border-amber-200 rounded-xl p-4 shadow-sm flex flex-col">
+                      <div className="flex justify-between items-start mb-3">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Advance Orders</span>
+                        <div className="w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center">
+                          <Banknote className="w-3 h-3 text-amber-600" />
+                        </div>
+                      </div>
+                      <div className="text-xl font-black text-amber-700 mb-1">
+                        RM {payTotals.advance.pending.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                      <div className="text-[9px] text-[#000000] font-semibold mb-3">
+                        Balance pending · {payTotals.advance.pendingBills} open order{payTotals.advance.pendingBills === 1 ? "" : "s"}
+                      </div>
+                      <div className="mt-auto pt-2 border-t border-black/10 flex justify-between text-[10px] font-bold">
+                        <span>Deposits received ({payTotals.advance.depositBills})</span>
+                        <span className="text-emerald-600">
+                          RM {payTotals.advance.deposits.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      <div className="text-[9px] text-slate-500 font-semibold mt-1">Deposits count in Payments Received; revenue once completed.</div>
+                    </div>
+                      </div>
+
                       {showPayBreakdown && (
-                        <div className="border-t border-black/10 bg-[#FAFAFA] p-4">
-                          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <div className="rounded-xl border border-black/10 bg-[#FAFAFA] p-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                             {payTotals.methods.map((b) => (
-                              <div key={b.code} className="bg-white border border-black/10 rounded-xl p-3.5 shadow-sm">
-                                <div className="flex justify-between items-start mb-2">
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">{b.label}</span>
-                                  <div className="w-6 h-6 rounded-full flex items-center justify-center bg-black/5">
-                                    <Banknote className="w-3 h-3 text-[#0B0B0B]" />
-                                  </div>
-                                </div>
-                                <div className="text-lg font-black text-[#000000] mb-0.5">
+                              <div key={b.code} className="bg-white border border-black/10 rounded-xl p-3 shadow-sm">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">{b.label}</span>
+                                <div className="text-base font-black text-[#000000] mt-1">
                                   RM {b.amount.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </div>
                                 <div className="text-[9px] text-[#000000] font-semibold">{b.bills} bill{b.bills === 1 ? "" : "s"}</div>
@@ -7952,53 +7997,6 @@ export default function POSBilling() {
                     </div>
                   );
                 })()}
-
-                {/* Credit and Advance orders */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-                  <div className="bg-white border border-blue-200 rounded-xl p-4 shadow-sm">
-                    <div className="flex justify-between items-start mb-3">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Credit Sales</span>
-                      <div className="w-6 h-6 rounded-full bg-blue-50 flex items-center justify-center">
-                        <Banknote className="w-3 h-3 text-blue-600" />
-                      </div>
-                    </div>
-                    <div className="text-xl font-black text-rose-600 mb-1">
-                      RM {payTotals.credit.outstanding.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </div>
-                    <div className="text-[9px] text-[#000000] font-semibold">
-                      Outstanding · {payTotals.credit.outstandingBills} unpaid bill{payTotals.credit.outstandingBills === 1 ? "" : "s"}
-                    </div>
-                    <div className="mt-2 pt-2 border-t border-black/10 flex justify-between text-[10px] font-bold">
-                      <span>Collected ({payTotals.credit.collectedBills})</span>
-                      <span className="text-emerald-600">
-                        RM {payTotals.credit.collected.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                    <div className="text-[9px] text-slate-500 font-semibold mt-1">Collected credit is counted above by how it was paid.</div>
-                  </div>
-
-                  <div className="bg-white border border-amber-200 rounded-xl p-4 shadow-sm">
-                    <div className="flex justify-between items-start mb-3">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Advance Orders</span>
-                      <div className="w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center">
-                        <Banknote className="w-3 h-3 text-amber-600" />
-                      </div>
-                    </div>
-                    <div className="text-xl font-black text-amber-700 mb-1">
-                      RM {payTotals.advance.pending.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </div>
-                    <div className="text-[9px] text-[#000000] font-semibold">
-                      Balance pending · {payTotals.advance.pendingBills} open order{payTotals.advance.pendingBills === 1 ? "" : "s"}
-                    </div>
-                    <div className="mt-2 pt-2 border-t border-black/10 flex justify-between text-[10px] font-bold">
-                      <span>Deposits received ({payTotals.advance.depositBills})</span>
-                      <span className="text-emerald-600">
-                        RM {payTotals.advance.deposits.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                    <div className="text-[9px] text-slate-500 font-semibold mt-1">Deposits are counted above; not revenue until the order is completed.</div>
-                  </div>
-                </div>
 
                 {/* Main Charts & Breakdowns */}
                 <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6">
