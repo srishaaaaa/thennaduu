@@ -148,13 +148,6 @@ export default function StockMovements({ products = [] }: { products?: SnapshotP
       visible.map(r => [fmtDateTime(r.created_at), r.product_name, TYPE_META[r.type].label, r.adjustment, r.old_quantity, r.new_quantity, r.reference_id, r.note]),
     );
 
-  const exportSnapshot = () =>
-    downloadCsv(
-      `stock-snapshot-${today()}.csv`,
-      ['Product', 'SKU', 'Category', 'Stock', 'Low Stock Alert', 'Status'],
-      products.map(p => [p.name, p.sku, p.category, p.stock, p.alertAt, p.stock <= 0 ? 'Out of stock' : p.alertAt !== undefined && p.stock <= p.alertAt ? 'Low stock' : 'In stock']),
-    );
-
   const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
   const cards = [
@@ -198,10 +191,6 @@ export default function StockMovements({ products = [] }: { products?: SnapshotP
           <button onClick={() => void load()} disabled={loading} title="Refresh"
             className="rounded-lg border border-gray-200 bg-white p-2 text-black hover:bg-gray-50 disabled:opacity-50">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
-          <button onClick={exportSnapshot}
-            className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100">
-            <Download size={14} /> Stock Snapshot CSV
           </button>
           <button onClick={exportMovements}
             className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white hover:brightness-95">

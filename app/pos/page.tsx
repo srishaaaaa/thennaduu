@@ -11,6 +11,7 @@ import { buildPaymentRows, paymentModeLabel, advancePaymentSummary, upiViaOf } f
 import ExpenseCategoryManager, { type CategoryChanges } from "@/app/components/ExpenseCategoryManager";
 import { loadExpenseCategories, applyCategoryChanges as saveCategoryChanges, DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expenseCategories";
 import { buildXlsx, buildXlsxMulti, type XlsxCell } from "@/lib/xlsx";
+import PaymentMethodSelect from "@/app/components/PaymentMethodSelect";
 import CreditDueNotifier from "@/app/components/CreditDueNotifier";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -579,6 +580,7 @@ export default function POSBilling() {
   );
   const [deliveryFee, setDeliveryFee] = useState<number>(0);
   const [cashReceived, setCashReceived] = useState<number>(0);
+  const [showPayBreakdown, setShowPayBreakdown] = useState(false);
   const [paymentMode, setPaymentMode] = useState<OrderPaymentMode>("CASH");
   const [upiVia, setUpiVia] = useState<UpiVia>("Counter QR");
   const [creditDueDate, setCreditDueDate] = useState<string>("");
@@ -5899,40 +5901,20 @@ export default function POSBilling() {
                         <span className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider">
                           Financial Option
                         </span>
-                        <div className="relative">
-                          <select
-                            aria-label="Payment method"
-                            value={paymentMode}
-                            onChange={(e) => {
-                              const mode = e.target.value as PaymentMode;
-                              if (mode === "CREDIT") {
-                                setShowAdvanceSaveModal(false);
-                                setAdvDeposit(0);
-                                setAdvDeliveryDate("");
-                                setAdvNotes("");
-                              }
-                              if (mode !== "CASH") setCashReceived(0);
-                              setPaymentMode(mode);
-                            }}
-                            className={`w-full h-11 appearance-none rounded-xl border pl-3.5 pr-10 text-sm font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/25 transition-colors ${
-                              paymentMode === "CREDIT"
-                                ? "bg-amber-50 border-amber-300 text-amber-900"
-                                : "bg-white border-black/15 text-[#111111] hover:border-brand focus:border-brand"
-                            }`}
-                          >
-                            <optgroup label="Pay now">
-                              {POS_PAYMENT_MODES.filter((m) => m !== "CREDIT").map((m) => (
-                                <option key={m} value={m}>{methodLabel(m)}</option>
-                              ))}
-                            </optgroup>
-                            <optgroup label="Pay later">
-                              <option value="CREDIT">Credit (pay later)</option>
-                            </optgroup>
-                          </select>
-                          <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/50">
-                            <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
-                          </svg>
-                        </div>
+                        <PaymentMethodSelect
+                          value={paymentMode}
+                          options={POS_PAYMENT_MODES}
+                          onChange={(mode) => {
+                            if (mode === "CREDIT") {
+                              setShowAdvanceSaveModal(false);
+                              setAdvDeposit(0);
+                              setAdvDeliveryDate("");
+                              setAdvNotes("");
+                            }
+                            if (mode !== "CASH") setCashReceived(0);
+                            setPaymentMode(mode);
+                          }}
+                        />
                       </div>
 
                       {/* Grand Total */}
@@ -6194,19 +6176,7 @@ export default function POSBilling() {
 
                 <div>
                   <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider mb-1.5">Deposit Payment Mode</label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {ADV_PAYMENT_MODES.map((mode) => (
-                      <button
-                        key={mode}
-                        onClick={() => setAdvDepositPaymentMode(mode)}
-                        className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
-                          advDepositPaymentMode === mode ? "bg-brand text-white border-brand" : "bg-white text-black border-black/10 hover:border-brand"
-                        }`}
-                      >
-                        {mode === "SPLIT" ? "Split" : methodLabel(mode)}
-                      </button>
-                    ))}
-                  </div>
+                  <PaymentMethodSelect size="sm" value={advDepositPaymentMode} options={ADV_PAYMENT_MODES} onChange={setAdvDepositPaymentMode} ariaLabel="Deposit payment mode" />
                   {advDepositPaymentMode === "SPLIT" && (
                     <div className="mt-2 space-y-1.5">
                       <SplitMethodPicker value={advSplitMethods} onChange={setAdvSplitMethods} />
@@ -6356,22 +6326,7 @@ export default function POSBilling() {
                         <label className="block text-[11px] font-bold text-slate-800 tracking-wide uppercase mb-1.5">
                           PAYMENT METHOD
                         </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {ADV_PAYMENT_MODES.map((mode) => (
-                            <button
-                              key={mode}
-                              type="button"
-                              onClick={() => setReceivePaymentMode(mode)}
-                              className={`py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                                receivePaymentMode === mode
-                                  ? "bg-[#334E68] text-white shadow-xs"
-                                  : "bg-white border border-slate-200 text-slate-700 hover:border-slate-400"
-                              }`}
-                            >
-                              {mode === "SPLIT" ? "Split" : methodLabel(mode)}
-                            </button>
-                          ))}
-                        </div>
+                        <PaymentMethodSelect value={receivePaymentMode} options={ADV_PAYMENT_MODES} onChange={setReceivePaymentMode} />
                         {receivePaymentMode === "SPLIT" && (
                           <div className="mt-2 space-y-1.5">
                             <SplitMethodPicker value={recvSplitMethods} onChange={setRecvSplitMethods} />
@@ -7937,29 +7892,66 @@ export default function POSBilling() {
                   )}
                 </div>
 
-                {/* Money received by payment method (split bills divided between their methods) */}
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
-                  {payTotals.methods.map((b) => (
-                    <div key={b.code} className="bg-white border border-black/10 rounded-xl p-4 shadow-sm hover:shadow-md transition-all">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">
-                          {b.label}
-                        </span>
-                        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-black/5">
-                          <Banknote className="w-3 h-3 text-[#0B0B0B]" />
+                {/* Money received by payment method (split bills divided between their methods): one box, opens to each method */}
+                {(() => {
+                  const totalReceived = payTotals.methods.reduce((t, m) => t + m.amount, 0);
+                  const used = payTotals.methods.filter((m) => m.amount > 0);
+                  return (
+                    <div className="bg-white border border-black/10 rounded-xl shadow-sm mb-6 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowPayBreakdown((v) => !v)}
+                        aria-expanded={showPayBreakdown}
+                        className="w-full flex items-center justify-between gap-4 p-4 text-left cursor-pointer hover:bg-black/[0.02] transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">Payments Received</span>
+                          <div className="text-2xl font-black text-[#000000] mt-1">
+                            RM {totalReceived.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {used.length === 0 ? (
+                              <span className="text-[10px] font-semibold text-black/50">No payments in this period</span>
+                            ) : (
+                              used.map((m) => (
+                                <span key={m.code} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand/10 text-brand-dark">
+                                  {m.label} · RM {formatINR(m.amount)}
+                                </span>
+                              ))
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-xl font-black text-[#000000] mb-1">
-                        RM{" "}
-                        {b.amount.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                      <div className="text-[9px] text-[#000000] font-semibold">{b.bills} bill{b.bills === 1 ? "" : "s"}</div>
+                        <span className="shrink-0 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-brand">
+                          {showPayBreakdown ? "Hide" : "By payment mode"}
+                          <ChevronDown className={`w-4 h-4 transition-transform ${showPayBreakdown ? "rotate-180" : ""}`} />
+                        </span>
+                      </button>
+                      {showPayBreakdown && (
+                        <div className="border-t border-black/10 bg-[#FAFAFA] p-4">
+                          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                            {payTotals.methods.map((b) => (
+                              <div key={b.code} className="bg-white border border-black/10 rounded-xl p-3.5 shadow-sm">
+                                <div className="flex justify-between items-start mb-2">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">{b.label}</span>
+                                  <div className="w-6 h-6 rounded-full flex items-center justify-center bg-black/5">
+                                    <Banknote className="w-3 h-3 text-[#0B0B0B]" />
+                                  </div>
+                                </div>
+                                <div className="text-lg font-black text-[#000000] mb-0.5">
+                                  RM {b.amount.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </div>
+                                <div className="text-[9px] text-[#000000] font-semibold">{b.bills} bill{b.bills === 1 ? "" : "s"}</div>
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-[10px] text-slate-500 font-semibold mt-3 px-1">
+                            {payTotals.splitBills} bill{payTotals.splitBills === 1 ? "" : "s"} used more than one method (RM {formatINR(payTotals.splitAmount)}); each part is counted under its own method.
+                          </p>
+                        </div>
+                      )}
                     </div>
-                  ))}
-                </div>
-                <p className="text-[10px] text-slate-500 font-semibold mb-4 px-1">
-                  {payTotals.splitBills} bill{payTotals.splitBills === 1 ? "" : "s"} used more than one method (RM {formatINR(payTotals.splitAmount)}); each part is counted under its own method.
-                </p>
+                  );
+                })()}
 
                 {/* Credit and Advance orders */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
@@ -8731,17 +8723,7 @@ export default function POSBilling() {
                     <label className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
                       Paid via
                     </label>
-                    <select
-                      value={expPaymentMode}
-                      onChange={(e) => setExpPaymentMode(e.target.value)}
-                      className="w-full bg-white border border-black/10 rounded-xl px-3 py-2.5 text-xs font-semibold text-black focus:outline-none focus:border-[#C9A063] cursor-pointer"
-                    >
-                      {EXPENSE_PAYMENT_MODES.map((m) => (
-                        <option key={m} value={m}>
-                          {methodLabel(m)}
-                        </option>
-                      ))}
-                    </select>
+                    <PaymentMethodSelect size="sm" value={expPaymentMode} options={EXPENSE_PAYMENT_MODES as readonly string[]} onChange={setExpPaymentMode} ariaLabel="Paid via" />
                   </div>
                   <div>
                     <label className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
@@ -9099,17 +9081,7 @@ export default function POSBilling() {
                       <label className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
                         Paid via
                       </label>
-                      <select
-                        value={editPaymentMode}
-                        onChange={(e) => setEditPaymentMode(e.target.value)}
-                        className="w-full bg-white border border-black/10 rounded-xl px-3 py-2.5 text-xs font-semibold text-black focus:outline-none focus:border-[#C9A063] cursor-pointer"
-                      >
-                        {EXPENSE_PAYMENT_MODES.map((m) => (
-                          <option key={m} value={m}>
-                            {methodLabel(m)}
-                          </option>
-                        ))}
-                      </select>
+                      <PaymentMethodSelect size="sm" value={editPaymentMode} options={EXPENSE_PAYMENT_MODES as readonly string[]} onChange={setEditPaymentMode} ariaLabel="Paid via" />
                     </div>
 
                     <div>

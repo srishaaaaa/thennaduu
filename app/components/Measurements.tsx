@@ -530,13 +530,6 @@ export default function Measurements({
           >
             <Download className="w-4 h-4" /> Export Excel
           </button>
-          <button
-            onClick={() => openPreview(visible)}
-            disabled={visible.length === 0}
-            className="text-xs font-black uppercase tracking-wider border-2 border-black/15 text-black bg-white hover:border-brand hover:text-brand disabled:opacity-40 px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer transition-colors"
-          >
-            <Eye className="w-4 h-4" /> Preview
-          </button>
         </div>
       </div>
 

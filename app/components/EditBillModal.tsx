@@ -7,6 +7,7 @@ import { editTotals, type EditableBill, type EditItem } from "@/lib/orderEdit";
 import { METHOD_CODES, methodLabel, type MethodCode, type SplitPair } from "@/lib/paymentMethods";
 import { isValidPhone, localPhone, PHONE_MAX_DIGITS } from "@/lib/phone";
 import SplitMethodPicker from "./SplitMethodPicker";
+import PaymentMethodSelect from "./PaymentMethodSelect";
 
 export interface EditCatalogItem {
   productId: string;
@@ -320,13 +321,7 @@ export default function EditBillModal({
                     </Section>
 
                     <Section title="Payment">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                        {payOptions.map((m) => (
-                          <button key={m} type="button" onClick={() => setMode(m)} className={`min-h-8 px-1 rounded-lg text-[10px] font-black uppercase border-2 cursor-pointer ${mode === m ? "bg-brand text-white border-brand" : "bg-white text-black border-black/10 hover:border-black/25"}`}>
-                            {methodLabel(m)}
-                          </button>
-                        ))}
-                      </div>
+                      <PaymentMethodSelect size="sm" value={mode} options={payOptions} onChange={setMode} />
                       {mode === "SPLIT" && (
                         <div className="mt-2 space-y-2">
                           <SplitMethodPicker value={pair} onChange={setPair} />

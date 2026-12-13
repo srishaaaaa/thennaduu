@@ -450,8 +450,7 @@ export default function StoreSettings({ productsCount = 221, categoriesList = []
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-        <div className="flex flex-col gap-5">
+      <div className="gap-5 xl:columns-2 [&>div]:mb-5 [&>div]:break-inside-avoid">
         {/* SHOP PROFILE */}
         <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
           <SectionTitle icon={<Store size={18} />} title="Shop Profile" hint="Brand emblem, owner, and business title" />
@@ -561,9 +560,7 @@ export default function StoreSettings({ productsCount = 221, categoriesList = []
             </div>
           </div>
 
-        </div>
 
-        <div className="flex flex-col gap-5">
         {/* SHOP ADDRESS */}
         <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm">
           <SectionTitle icon={<MapPin size={18} />} title="Shop Address" hint="Printed on invoices, receipts, coupons and WhatsApp messages" />
@@ -722,7 +719,6 @@ export default function StoreSettings({ productsCount = 221, categoriesList = []
               );
             })()}
           </div>
-        </div>
         </div>
       </div>
     </div>

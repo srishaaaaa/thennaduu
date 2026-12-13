@@ -6,6 +6,7 @@ import type { SettlementPayment } from "@/lib/completeOrder";
 import { getOrderTotals } from "@/lib/orderTotals";
 import { METHOD_CODES, methodLabel, DEFAULT_SPLIT, type SettleMode, type SplitPair } from "@/lib/paymentMethods";
 import SplitMethodPicker from "./SplitMethodPicker";
+import PaymentMethodSelect from "./PaymentMethodSelect";
 
 interface Props {
   open: boolean;
@@ -130,19 +131,7 @@ export default function SettlePaymentModal({ open, title, balance, order, busy, 
           <div className="text-[10px] font-extrabold text-gray-500 uppercase tracking-widest">
             How is the customer paying {money(balance)}?
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {([...METHOD_CODES, "SPLIT"] as SettleMode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`py-2.5 rounded-lg text-xs font-black border cursor-pointer ${
-                  mode === m ? "bg-brand text-white border-brand" : "bg-white text-gray-700 border-gray-200"
-                }`}
-              >
-                {m === "SPLIT" ? "Split" : methodLabel(m)}
-              </button>
-            ))}
-          </div>
+          <PaymentMethodSelect value={mode} options={[...METHOD_CODES, "SPLIT"] as SettleMode[]} onChange={setMode} />
 
           {mode === "SPLIT" && (
             <div className="space-y-2">
