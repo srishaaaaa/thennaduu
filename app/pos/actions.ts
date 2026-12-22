@@ -663,3 +663,38 @@ export async function renameMeasurementOption(id: string, name: string): Promise
 export async function removeMeasurementOption(id: string): Promise<ActionResult<void>> {
   return guard(() => measurementStore.removeOption(id));
 }
+
+/** Unsettled credit bills, for the in-app due-date reminder (CreditDueNotifier). */
+export async function fetchOpenCreditBills(): Promise<
+  { id: string; invoice_no: string | null; customer_name: string | null; total: number | null; balance_due: number | null; credit_status: string | null; due_date: string | null; credit_due_date: string | null }[]
+> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, invoice_no, customer_name, total, balance_due, status, credit_status, due_date, credit_due_date")
+    .or("payment_method.eq.CREDIT,is_credit.eq.true")
+    .neq("status", "COMPLETED");
+  if (error || !data) return [];
+  return serialize(data as never);
+}
+
+/**
+ * Everything the POS screen needs on open, in one request. The browser sends server
+ * actions one after another, so five separate fetches meant five round trips in a row.
+ */
+export async function fetchPosData(): Promise<{
+  products: Product[];
+  orders: OrderWithRelations[];
+  expenses: Expense[];
+  categories: Category[];
+  advances: AdvanceOrderWithRelations[];
+}> {
+  const [products, orders, expenses, categories, advances] = await Promise.all([
+    dbStore.listProducts(),
+    dbStore.listOrdersWithRelations(),
+    dbStore.listExpenses(),
+    dbStore.listCategories(),
+    dbStore.listAdvanceOrders(),
+  ]);
+  return serialize({ products, orders, expenses, categories, advances });
+}

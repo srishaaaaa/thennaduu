@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { supabase } from "@/lib/supabaseClient";
+import { fetchOpenCreditBills } from "@/app/pos/actions";
 import { toast } from "@/lib/toast";
 
 /**
@@ -41,12 +41,8 @@ export default function CreditDueNotifier() {
 
     const check = async () => {
       try {
-        const { data, error } = await supabase
-          .from("orders")
-          .select("id, invoice_no, customer_name, total, balance_due, status, credit_status, due_date, credit_due_date")
-          .or("payment_method.eq.CREDIT,is_credit.eq.true")
-          .neq("status", "COMPLETED");
-        if (error || !data || cancelled) return;
+        const data = await fetchOpenCreditBills();
+        if (cancelled) return;
 
         const today = todayYmd();
         for (const o of data as any[]) {

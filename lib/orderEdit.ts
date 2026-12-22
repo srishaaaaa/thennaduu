@@ -16,9 +16,35 @@ export interface EditItem {
   sku?: string | null;
 }
 
+/** One line moved in a return or exchange */
+export interface AdjustmentLine {
+  name: string;
+  quantity: number;
+  price: number;
+}
+
+/** A return or exchange made on a saved bill, kept in its history */
+export interface BillAdjustment {
+  kind: 'RETURN' | 'EXCHANGE';
+  /** items the customer brought back */
+  returned: AdjustmentLine[];
+  /** items handed over in exchange (empty for a return) */
+  given: AdjustmentLine[];
+  /** bill total before and after */
+  before: number;
+  after: number;
+  /** positive = collected from the customer, negative = refunded */
+  difference: number;
+  /** how the difference was paid or refunded */
+  method: MethodCode | 'NONE';
+  reason?: string;
+  at?: string;
+}
+
 export interface EditableBill {
   id: string;
   invoiceNo: string;
+  createdAt: string;
   customerName: string;
   phone: string;
   address: string;
@@ -41,6 +67,8 @@ export interface EditableBill {
   referenceNumber: string;
   /** Credit and advance bills were paid in stages: only customer details and notes may change */
   locked: boolean;
+  /** Returns and exchanges made on this bill, oldest first */
+  adjustments: BillAdjustment[];
 }
 
 export interface BillEdit {
@@ -62,6 +90,8 @@ export interface BillEdit {
   splitMethods: SplitPair;
   remarks: string;
   referenceNumber: string;
+  /** Set when this save is a return or an exchange; added to the bill's history */
+  adjustment?: BillAdjustment;
 }
 
 const r2 = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100;
@@ -132,6 +162,7 @@ export function toEditableBill(row: any): EditableBill {
   return {
     id: String(row.id),
     invoiceNo: row.invoice_no || String(row.id),
+    createdAt: row.created_at ? String(row.created_at) : '',
     customerName: row.customer_name || '',
     phone: row.phone || '',
     address: row.address || '',
@@ -155,5 +186,17 @@ export function toEditableBill(row: any): EditableBill {
       row.is_credit || savedMode === 'CREDIT' || String(row.payment_method).toUpperCase() === 'CREDIT' ||
       row.is_advance || row.order_type === 'ADVANCE' || meta.advancePaid > 0 || meta.settle,
     ),
+    adjustments: readAdjustments(row.split_details),
   };
+}
+
+/** The return/exchange history kept in split_details.adjustments */
+export function readAdjustments(raw: unknown): BillAdjustment[] {
+  let d: unknown = raw;
+  if (typeof d === 'string') {
+    try { d = JSON.parse(d); } catch { d = null; }
+  }
+  const list = d && typeof d === 'object' ? (d as { adjustments?: unknown }).adjustments : null;
+  if (!Array.isArray(list)) return [];
+  return list.filter((a): a is BillAdjustment => Boolean(a) && (a.kind === 'RETURN' || a.kind === 'EXCHANGE'));
 }

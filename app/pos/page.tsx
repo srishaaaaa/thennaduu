@@ -1,15 +1,17 @@
 "use client";
 
-import StockAlertSettingsModal from "@/app/components/StockAlertSettingsModal";
 import { intlPhone, isValidPhone, localPhone, PHONE_MAX_DIGITS } from "@/lib/phone";
 import DateParts from "@/app/components/DateParts";
 import { summarizeCashflow, dedupeAdvance, allocatePayment } from "@/lib/paymentSplit";
 import { METHOD_CODES, PAYMENT_METHODS, methodLabel, normalizeMode, readPair, splitLabel, DEFAULT_SPLIT, type PaymentMode, type SettleMode, type SplitPair } from "@/lib/paymentMethods";
 import SplitMethodPicker from "@/app/components/SplitMethodPicker";
-import EditBillModal from "@/app/components/EditBillModal";
 import { buildPaymentRows, paymentModeLabel, advancePaymentSummary, upiViaOf } from "@/lib/paymentRows";
-import ExpenseCategoryManager, { type CategoryChanges } from "@/app/components/ExpenseCategoryManager";
-import { loadExpenseCategories, applyCategoryChanges as saveCategoryChanges, DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expenseCategories";
+import type { CategoryChanges } from "@/app/components/ExpenseCategoryManager";
+import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expenseCategoryDefaults";
+// Expense categories use the database client in the browser; load that code only when needed.
+const loadExpenseCategories = async () => (await import("@/lib/expenseCategories")).loadExpenseCategories();
+const saveCategoryChanges = async (ch: import("@/lib/expenseCategories").CategoryChangeSet) =>
+  (await import("@/lib/expenseCategories")).applyCategoryChanges(ch);
 import { buildXlsx, buildXlsxMulti, type XlsxCell } from "@/lib/xlsx";
 import PaymentMethodSelect from "@/app/components/PaymentMethodSelect";
 import CreditDueNotifier from "@/app/components/CreditDueNotifier";
@@ -81,6 +83,7 @@ import {
   verifyPasscode,
   setAdvanceDeliveryDate,
   advanceOrderIdExists,
+  fetchPosData,
   fetchProducts,
   fetchOrders,
   fetchOrderById,
@@ -105,35 +108,41 @@ import {
   setAdvanceOrderStatus,
 } from "@/app/pos/actions";
 import { toast } from "@/lib/toast";
-import Measurements from "@/app/components/Measurements";
-import MeasurementModal from "@/app/components/MeasurementModal";
 import { emptyItemMeasurement, hasMeasurementData, unwrap, type ItemMeasurement, type MeasurementLine } from "@/lib/measurements";
 import { createMeasurementOrder } from "@/app/pos/actions";
 import { Product, ProductVariant, Expense, Category, AdvanceOrderWithRelations, AdvanceOrderStatus } from "@/lib/types";
-import StoreSettings from "@/app/components/StoreSettings";
 import { DEFAULT_PREFS, getPrefs, PREFS_EVENT, type ShopPrefs } from "@/lib/shopPrefs";
-import Coupons from "@/app/components/Coupons";
-import OutstandingCredits from "@/app/components/OutstandingCredits";
-import LowStockAlarmModal from "@/app/components/LowStockAlarmModal";
-import StockAdjustmentModal from "@/app/components/StockAdjustmentModal";
-import StockMovements from "@/app/components/StockMovements";
-import Birthdays from "@/app/components/Birthdays";
-import Attendance from "@/app/components/Attendance";
 import type { UpiVia } from "@/lib/upi";
-import { CreateBarcodeModal } from "@/app/components/barcode/CreateBarcodeModal";
 import { BarcodeScannerInput, type ScannedItemPayload } from "@/app/components/barcode/BarcodeScannerInput";
-import { BarcodeRedirectDialog } from "@/app/components/barcode/BarcodeRedirectDialog";
 import { useHardwareBarcodeScanner } from "@/lib/useHardwareBarcodeScanner";
 import { getCustomerProfile, saveCustomerBirthday } from "@/app/pos/birthdayActions";
-import InvoiceModal from "@/app/components/InvoiceModal";
-import PrintSettingsModal from "@/app/components/PrintSettingsModal";
 import { checkCoupon, adjustProductStock } from "@/app/pos/actions";
 import { BRAND_EN, BRAND_ADDRESS, BRAND_PHONE_DISPLAY, BRAND_LOGO, DEFAULT_SHOP_PROFILE, roundLogo } from "@/lib/brand";
 import { calculateTaxAndTotals, formatINR } from "@/lib/money";
 import { getOrderTotals, calculateOrderTotals, calculateBillTotals } from "@/lib/orderTotals";
 import { ORDER_STATUS } from "@/lib/orderStatus";
 import { normalizeOrder } from "@/lib/normalizeOrder";
+import dynamic from "next/dynamic";
 import AppFooter from "@/app/components/AppFooter";
+
+// Tabs and popups load only when they are first opened, so the billing screen appears faster.
+const StockAlertSettingsModal = dynamic(() => import("@/app/components/StockAlertSettingsModal"), { ssr: false });
+const EditBillModal = dynamic(() => import("@/app/components/EditBillModal"), { ssr: false });
+const Measurements = dynamic(() => import("@/app/components/Measurements"), { ssr: false });
+const MeasurementModal = dynamic(() => import("@/app/components/MeasurementModal"), { ssr: false });
+const StoreSettings = dynamic(() => import("@/app/components/StoreSettings"), { ssr: false });
+const Coupons = dynamic(() => import("@/app/components/Coupons"), { ssr: false });
+const OutstandingCredits = dynamic(() => import("@/app/components/OutstandingCredits"), { ssr: false });
+const LowStockAlarmModal = dynamic(() => import("@/app/components/LowStockAlarmModal"), { ssr: false });
+const StockAdjustmentModal = dynamic(() => import("@/app/components/StockAdjustmentModal"), { ssr: false });
+const StockMovements = dynamic(() => import("@/app/components/StockMovements"), { ssr: false });
+const Birthdays = dynamic(() => import("@/app/components/Birthdays"), { ssr: false });
+const Attendance = dynamic(() => import("@/app/components/Attendance"), { ssr: false });
+const InvoiceModal = dynamic(() => import("@/app/components/InvoiceModal"), { ssr: false });
+const PrintSettingsModal = dynamic(() => import("@/app/components/PrintSettingsModal"), { ssr: false });
+const ExpenseCategoryManager = dynamic(() => import("@/app/components/ExpenseCategoryManager"), { ssr: false });
+const CreateBarcodeModal = dynamic(() => import("@/app/components/barcode/CreateBarcodeModal").then((m) => m.CreateBarcodeModal), { ssr: false });
+const BarcodeRedirectDialog = dynamic(() => import("@/app/components/barcode/BarcodeRedirectDialog").then((m) => m.BarcodeRedirectDialog), { ssr: false });
 
 // Preset expense categories (users can also type a custom one)
 const EXPENSE_CATEGORIES = [
@@ -844,13 +853,13 @@ export default function POSBilling() {
   const fetchData = async () => {
     setIsRefreshing(true);
     try {
-      const [productsData, ordersData, expensesData, categoriesData, advanceData] = await Promise.all([
-        fetchProducts(),
-        fetchOrders(),
-        fetchExpenses(),
-        fetchCategories(),
-        fetchAdvanceOrders(),
-      ]);
+      const {
+        products: productsData,
+        orders: ordersData,
+        expenses: expensesData,
+        categories: categoriesData,
+        advances: advanceData,
+      } = await fetchPosData();
       setAdvanceOrders(
         advanceData.map((a) => ({
           ...a,
@@ -2603,7 +2612,7 @@ export default function POSBilling() {
   // Editing a bill needs the admin: staff are asked for the admin passcode
   const requestEditOrder = async (orderId: string) => {
     if (role !== "admin") {
-      const entered = window.prompt("Enter the admin passcode to edit this bill:");
+      const entered = window.prompt("Enter the admin passcode to edit, return or exchange this bill:");
       if (entered === null) return;
       const result = await verifyPasscode(entered);
       if (!result.success || result.role !== "admin") {
@@ -2804,9 +2813,13 @@ export default function POSBilling() {
     }
   };
 
+  // Expense categories are only needed on the Expense Tracker tab: load them when it is first opened.
+  const expenseCatsLoaded = useRef(false);
   useEffect(() => {
+    if (activeTab !== "expenses" || expenseCatsLoaded.current) return;
+    expenseCatsLoaded.current = true;
     void loadExpenseCategories().then((list) => setExpenseCategoryList(list));
-  }, []);
+  }, [activeTab]);
 
   // Every category in the list, plus any category an existing expense still uses (nothing is ever hidden)
   const allExpenseCategories = React.useMemo(() => {
@@ -7128,8 +7141,8 @@ export default function POSBilling() {
                                   </button>
                                   <button
                                     onClick={() => void requestEditOrder(order.id)}
-                                    title="Edit bill"
-                                    aria-label="Edit bill"
+                                    title="Edit, return or exchange"
+                                    aria-label="Edit, return or exchange"
                                     className="flex items-center justify-center w-8 h-8 bg-black/5 hover:bg-black/10 text-[#000000] rounded-md transition-colors cursor-pointer"
                                   >
                                     <Pencil className="w-4 h-4" />
@@ -9990,9 +10003,9 @@ export default function POSBilling() {
                 : [{ productId: String(c.productId || c.id), name: c.name, price: Number(c.price) || 0, barcode: c.barcode, stock: c.itemType === "service" ? undefined : c.stockQuantity }],
             )}
             onClose={() => setEditingOrderId(null)}
-            onSaved={() => {
+            onSaved={(message) => {
               setEditingOrderId(null);
-              toast.success("Bill updated");
+              toast.success(message || "Bill updated");
               void fetchData();
             }}
           />

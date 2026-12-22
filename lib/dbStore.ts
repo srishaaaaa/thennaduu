@@ -4,7 +4,7 @@ import { normalizeMode, readPair, DEFAULT_SPLIT, type SettleMode, type SplitPair
 import { BROCHURE_CATALOGUE_ITEMS, OFFICIAL_COURSE_CATEGORIES, catalogItemToProduct } from './courses';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { calculateOrderTotals } from './orderTotals';
-import { editTotals, storedItems, toEditableBill, type BillEdit, type EditItem, type EditableBill } from './orderEdit';
+import { editTotals, storedItems, toEditableBill, type BillAdjustment, type BillEdit, type EditItem, type EditableBill } from './orderEdit';
 import {
   Product,
   Category,
@@ -95,7 +95,7 @@ async function logStockMovement(input: {
 }
 
 /** After a bill is edited: take extra units out of stock and put removed ones back. */
-async function applyEditStock(before: EditItem[], after: EditItem[], reference: string): Promise<void> {
+async function applyEditStock(before: EditItem[], after: EditItem[], reference: string, note = 'Bill edited'): Promise<void> {
   // extra units sold per product and billed name (negative = given back)
   const changes = new Map<string, Map<string, number>>();
   const count = (items: EditItem[], sign: number) => {
@@ -135,7 +135,7 @@ async function applyEditStock(before: EditItem[], after: EditItem[], reference: 
           variantName: variant?.name ?? null,
           before: was,
           after: now,
-          note: 'Bill edited',
+          note,
           reference,
         });
       }
@@ -1345,10 +1345,14 @@ export const dbStore = {
       reference_number: edit.referenceNumber || null,
     };
 
+    const adj = edit.adjustment;
+    if (adj && bill.locked) throw new Error('Bills paid in stages (credit or advance) cannot be returned or exchanged here.');
+
     let newItems: EditItem[] | null = null;
     if (!bill.locked) {
       const items = edit.items.filter((i) => i.name.trim() && i.quantity > 0);
-      if (items.length === 0) throw new Error('A bill needs at least one item.');
+      // a full return may leave the bill empty; an ordinary edit may not
+      if (items.length === 0 && adj?.kind !== 'RETURN') throw new Error('A bill needs at least one item.');
       const gstOn = Boolean(edit.isGst);
       const gstRate = gstOn ? Math.min(100, Math.max(0, Number(edit.gstPercentage) || 0)) : 0;
       const taxMode = edit.taxMode === 'exclusive' ? 'exclusive' : 'inclusive';
@@ -1381,6 +1385,27 @@ export const dbStore = {
         delete details.split_methods;
       }
       if (edit.mode !== 'QR' && !isSplit) delete details.upi_via;
+      if (adj) {
+        const clean = (lines: BillAdjustment['returned']) =>
+          (lines || [])
+            .filter((l) => l && l.name && Number(l.quantity) > 0)
+            .map((l) => ({ name: String(l.name).trim(), quantity: Number(l.quantity) || 0, price: Math.round((Number(l.price) || 0) * 100) / 100 }));
+        const difference = Math.round((total - bill.total) * 100) / 100;
+        details.adjustments = [
+          ...bill.adjustments,
+          {
+            kind: adj.kind,
+            returned: clean(adj.returned),
+            given: adj.kind === 'EXCHANGE' ? clean(adj.given) : [],
+            before: bill.total,
+            after: total,
+            difference,
+            method: Math.abs(difference) > 0.004 ? adj.method : 'NONE',
+            reason: (adj.reason || '').trim().slice(0, 200) || undefined,
+            at: new Date().toISOString(),
+          },
+        ];
+      }
 
       // cash handed over is kept when neither the total nor the method changed
       const samePayment = total === bill.total && edit.mode === bill.mode && !isSplit;
@@ -1421,7 +1446,7 @@ export const dbStore = {
     if (newItems) {
       const { error: delErr } = await supabase.from('order_items').delete().eq('order_id', row.id);
       if (delErr) console.warn('order_items cleanup after edit:', delErr.message);
-      else {
+      else if (newItems.length > 0) {
         const { error: insErr } = await supabase.from('order_items').insert(
           newItems.map((i) => ({
             order_id: row.id,
@@ -1435,7 +1460,12 @@ export const dbStore = {
         );
         if (insErr) console.warn('order_items insert after edit:', insErr.message);
       }
-      await applyEditStock(storedItems(row.items), newItems, row.invoice_no || String(row.id));
+      await applyEditStock(
+        storedItems(row.items),
+        newItems,
+        row.invoice_no || String(row.id),
+        adj ? (adj.kind === 'RETURN' ? 'Returned by customer' : 'Exchanged') : 'Bill edited',
+      );
     }
   },
 

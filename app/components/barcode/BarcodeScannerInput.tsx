@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Camera, X, AlertCircle, Sparkles, ScanLine, SwitchCamera } from 'lucide-react'
-import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser'
+// The camera decoder is loaded only when the camera opens, so it is not part of the page's first download.
+import type { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser'
 import { lookupBarcode, type ScannedProduct } from '@/app/pos/barcodeActions'
 import { BRAND_EN } from '@/lib/brand'
 import { normalizeBarcode } from '@/lib/barcode'
@@ -236,6 +237,8 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
     if (!videoElement) return
 
     let isMounted = true
+    void import('@zxing/browser').then(({ BrowserMultiFormatReader }) => {
+    if (!isMounted) return
     const reader = new BrowserMultiFormatReader()
     readerRef.current = reader
 
@@ -293,6 +296,9 @@ export const BarcodeScannerInput: React.FC<BarcodeScannerInputProps> = ({
         console.error('Camera barcode reader error:', err)
         setErrorMsg('Camera access denied or unavailable')
       })
+    }).catch(() => {
+      if (isMounted) setErrorMsg('Camera scanner could not load')
+    })
 
     return () => {
       isMounted = false

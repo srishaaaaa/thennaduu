@@ -9,18 +9,8 @@
 
 import { supabase, isSupabaseConfigured } from './supabase';
 
-export const DEFAULT_EXPENSE_CATEGORIES = [
-  'Stock Purchase',
-  'Rent',
-  'Salaries',
-  'Utilities',
-  'Electricity',
-  'Transport',
-  'Marketing',
-  'Repairs & Maintenance',
-  'Taxes & Fees',
-  'Miscellaneous',
-];
+import { DEFAULT_EXPENSE_CATEGORIES } from './expenseCategoryDefaults';
+export { DEFAULT_EXPENSE_CATEGORIES };
 
 const HIDDEN_KEY = 'hm_expense_categories_hidden_v1';
 
