@@ -1112,6 +1112,7 @@ export default function POSBilling() {
   const [historyVisible, setHistoryVisible] = useState(HISTORY_PAGE);
   const [orderFilterSource, setOrderFilterSource] = useState("ALL");
   const [orderFilterStatus, setOrderFilterStatus] = useState("ALL");
+  const [orderFilterGst, setOrderFilterGst] = useState<"ALL" | "GST" | "NONGST">("ALL");
   const [historyPeriod, setHistoryPeriod] = useState<
     "all" | "today" | "week" | "month" | "year" | "custom"
   >("all");
@@ -1122,7 +1123,7 @@ export default function POSBilling() {
   const deferredOrderSearchPhone = React.useDeferredValue(orderSearchPhone);
   useEffect(() => {
     setHistoryVisible(HISTORY_PAGE);
-  }, [orderSearchId, orderSearchName, orderSearchPhone, orderFilterSource, orderFilterStatus, historyPeriod, historyStartDate, historyEndDate]);
+  }, [orderSearchId, orderSearchName, orderSearchPhone, orderFilterSource, orderFilterStatus, orderFilterGst, historyPeriod, historyStartDate, historyEndDate]);
 
   const [advPeriod, setAdvPeriod] = useState<
     "all" | "today" | "week" | "month" | "year" | "custom"
@@ -3823,6 +3824,9 @@ export default function POSBilling() {
     const matchStatus =
       orderFilterStatus === "ALL" ||
       String(order.status || "").toUpperCase() === orderFilterStatus.toUpperCase();
+    const orderIsGst = Boolean(order.isGst ?? (order as any).is_gst ?? (order as any).gst_enabled);
+    const matchGst =
+      orderFilterGst === "ALL" || (orderFilterGst === "GST" ? orderIsGst : !orderIsGst);
 
     // Period match
     let matchPeriod = true;
@@ -3872,6 +3876,7 @@ export default function POSBilling() {
       matchPhone &&
       matchSource &&
       matchStatus &&
+      matchGst &&
       matchPeriod
     );
   }).sort((a, b) => {
@@ -6940,7 +6945,7 @@ export default function POSBilling() {
               <>
                 {/* Search and Filters Bar */}
                 <div className="bg-white border border-black/10 rounded-2xl p-5 mb-5 shadow-sm">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 w-full">
                     <div>
                       <label className="block text-[9px] font-black text-black uppercase tracking-wider mb-1.5">
                         Search Order ID
@@ -6992,6 +6997,20 @@ export default function POSBilling() {
                         <option value="ALL">All Sources</option>
                         <option value="ONLINE">Online Orders</option>
                         <option value="OFFLINE">Offline (POS)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[9px] font-black text-black uppercase tracking-wider mb-1.5">
+                        Bill Type
+                      </label>
+                      <select
+                        className="w-full bg-white border border-black/10 focus:border-[#C9A063] rounded-xl px-3 py-2.5 text-xs font-bold text-[#000000] focus:outline-none cursor-pointer"
+                        value={orderFilterGst}
+                        onChange={(e) => setOrderFilterGst(e.target.value as "ALL" | "GST" | "NONGST")}
+                      >
+                        <option value="ALL">All Bills</option>
+                        <option value="GST">SST Invoices</option>
+                        <option value="NONGST">Non-SST Bills</option>
                       </select>
                     </div>
                   </div>
