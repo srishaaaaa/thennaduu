@@ -506,14 +506,14 @@ export default function Measurements({
       <PrintOptionsDialog open={Boolean(printDialog)} onClose={() => setPrintDialog(null)} onConfirm={confirmPrint} />
 
       {/* Header: title, period, date range, actions */}
-      <div className="flex flex-col gap-4">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="shrink-0">
           <h2 className="text-3xl font-black text-[#000000] tracking-tight flex items-center gap-2">
             <Ruler className="w-6 h-6 text-brand" /> Measurements
           </h2>
           <p className="text-xs font-semibold text-black/60 mt-1">Tailoring measurements for each saved bill</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <div className="flex flex-wrap items-center gap-1 bg-white border border-black/10 rounded-full px-3 py-1.5 shadow-sm">
             <span className="text-[9px] font-black uppercase tracking-wider text-black/60 mr-1">Period:</span>
             {PERIODS.map((p) => {

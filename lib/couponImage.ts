@@ -368,7 +368,7 @@ export async function drawCouponCanvas(
 
   const pct = `${c.percentage}%`;
   ctx.font = `700 240px ${SERIF}`;
-  ctx.fillStyle = vgrad(190, 385, [brand, velvet, velvetDeep]);
+  ctx.fillStyle = vgrad(190, 420, [brand, velvet, velvetDeep]);
   ctx.textAlign = "left";
   ctx.fillText(pct, x0 - 6, 380);
   const pw = ctx.measureText(pct).width;

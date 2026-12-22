@@ -257,10 +257,10 @@ export default function CouponView({ shop, coupon, customerName }: { shop: Shop;
             </div>
 
             <div className="mt-3 flex items-end justify-center gap-3 md:justify-start">
-              <span className={`font-serif text-[clamp(4rem,13dvh,6.25rem)] font-bold leading-[0.85] tracking-tight ${BRAND_TEXT}`}>
+              <span className={`font-serif text-[clamp(4rem,13dvh,6.25rem)] font-bold leading-none tracking-tight [font-variant-numeric:lining-nums] pb-[0.08em] ${BRAND_TEXT}`}>
                 {coupon.percentage}%
               </span>
-              <span className="pb-2 font-serif text-2xl font-semibold uppercase tracking-[0.3em] text-[var(--cv-ink)] md:text-[28px]">Off</span>
+              <span className="pb-4 font-serif text-2xl font-semibold uppercase tracking-[0.3em] text-[var(--cv-ink)] md:text-[28px]">Off</span>
             </div>
             <p className="mt-2 font-serif text-[15px] italic text-[var(--cv-ink)]/70">
               {coupon.minOrder > 0 ? `on your purchase of RM ${rm(coupon.minOrder)} and above` : "on your next outfit with us"}
