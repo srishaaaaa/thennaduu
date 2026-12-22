@@ -16,12 +16,15 @@ export default function PaymentMethodSelect<T extends string>({
   options,
   onChange,
   size = "md",
+  widthClass = "w-full max-w-[16rem]",
   ariaLabel = "Payment method",
 }: {
   value: T;
   options: readonly T[];
   onChange: (mode: T) => void;
   size?: "sm" | "md";
+  /** Width of the box; defaults to a compact max width. */
+  widthClass?: string;
   ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -154,7 +157,7 @@ export default function PaymentMethodSelect<T extends string>({
         aria-label={ariaLabel}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKey}
-        className={`w-full max-w-[16rem] flex items-center justify-between gap-3 border font-bold cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-brand/25 ${
+        className={`${widthClass} flex items-center justify-between gap-3 border font-bold cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-brand/25 ${
           size === "sm" ? "h-8 rounded-lg px-3 text-xs" : "h-10 rounded-lg px-3.5 text-sm"
         } ${
           isCredit

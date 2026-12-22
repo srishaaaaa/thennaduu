@@ -253,6 +253,24 @@ export default function EditBillModal({
                   {rows.length === 0 && <p className="py-3 text-xs font-semibold text-black/50">No items. Add at least one above.</p>}
                 </Section>
 
+                {!locked && (
+                    <Section title="Payment">
+                      <PaymentMethodSelect size="sm" widthClass="w-full sm:w-64" value={mode} options={payOptions} onChange={setMode} />
+                      {mode === "SPLIT" && (
+                        <div className="mt-2 space-y-2">
+                          <SplitMethodPicker value={pair} onChange={setPair} />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input type="number" min="0" step="0.01" className={`${field} text-right`} value={first} placeholder={`${methodLabel(pair[0])} RM`} onChange={(e) => { setFirst(e.target.value); setSecond(String(Math.max(0, Math.round((total - num(e.target.value)) * 100) / 100))); }} />
+                            <input type="number" min="0" step="0.01" className={`${field} text-right`} value={second} placeholder={`${methodLabel(pair[1])} RM`} onChange={(e) => setSecond(e.target.value)} />
+                          </div>
+                          <p className={`text-[11px] font-black ${Math.abs(splitDiff) <= 0.004 ? "text-emerald-700" : "text-amber-700"}`}>
+                            {Math.abs(splitDiff) <= 0.004 ? "Matches the total" : splitDiff > 0 ? `Still to collect ${money(splitDiff)}` : `Over the total by ${money(-splitDiff)}`}
+                          </p>
+                        </div>
+                      )}
+                    </Section>
+                )}
+
               </div>
 
               <div className="min-w-0 space-y-2.5">
@@ -296,22 +314,6 @@ export default function EditBillModal({
                               <span className="text-xs font-black">%</span>
                             </div>
                           </div>
-                        </div>
-                      )}
-                    </Section>
-
-                    <Section title="Payment">
-                      <PaymentMethodSelect size="sm" value={mode} options={payOptions} onChange={setMode} />
-                      {mode === "SPLIT" && (
-                        <div className="mt-2 space-y-2">
-                          <SplitMethodPicker value={pair} onChange={setPair} />
-                          <div className="grid grid-cols-2 gap-2">
-                            <input type="number" min="0" step="0.01" className={`${field} text-right`} value={first} placeholder={`${methodLabel(pair[0])} RM`} onChange={(e) => { setFirst(e.target.value); setSecond(String(Math.max(0, Math.round((total - num(e.target.value)) * 100) / 100))); }} />
-                            <input type="number" min="0" step="0.01" className={`${field} text-right`} value={second} placeholder={`${methodLabel(pair[1])} RM`} onChange={(e) => setSecond(e.target.value)} />
-                          </div>
-                          <p className={`text-[11px] font-black ${Math.abs(splitDiff) <= 0.004 ? "text-emerald-700" : "text-amber-700"}`}>
-                            {Math.abs(splitDiff) <= 0.004 ? "Matches the total" : splitDiff > 0 ? `Still to collect ${money(splitDiff)}` : `Over the total by ${money(-splitDiff)}`}
-                          </p>
                         </div>
                       )}
                     </Section>

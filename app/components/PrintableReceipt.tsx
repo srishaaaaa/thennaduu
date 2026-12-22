@@ -84,7 +84,7 @@ export default function PrintableReceipt({ order, paper, size }: PrintableReceip
   // Thermal: measure the slip so the printed page is exactly one strip of roll, not an A4 sheet.
   const thermalRef = React.useRef<HTMLDivElement>(null);
   const [rollMm, setRollMm] = React.useState(0);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const el = thermalRef.current;
     if (!el) return;
     const measure = () => {

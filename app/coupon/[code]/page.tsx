@@ -14,7 +14,7 @@ async function loadShop() {
     try {
       const { data } = await supabase
         .from("store_settings")
-        .select("name, phone, shop_contact, address, instagram_id, card_color")
+        .select("name, phone, shop_contact, address, instagram_id, card_color, business_type")
         .eq("id", 1)
         .maybeSingle();
       row = data;
@@ -28,6 +28,7 @@ async function loadShop() {
     address: row?.address || DEFAULT_SHOP_PROFILE.address,
     instagram: String(row?.instagram_id || DEFAULT_SHOP_PROFILE.instagramId).replace(/^@+/, ""),
     color: String(row?.card_color || ""),
+    tagline: String(row?.business_type || DEFAULT_SHOP_PROFILE.businessType || ""),
   };
 }
 

@@ -1,16 +1,22 @@
 /**
  * The downloadable coupon: a high-resolution PNG drawn on a canvas in the same
- * dark, foil-edged look as the public coupon page, in the shop's theme colour.
- * Uses the page's own fonts (Playfair Display + Poppins), so the saved image
- * matches what the customer sees on screen.
+ * boutique look as the public coupon page — a velvet stub in the shop's theme
+ * colour, ivory paper, antique-gold foil, sewing stitches, scissors and a tailor's
+ * measuring tape. Uses the page's own fonts (Playfair Display, Great Vibes, Poppins).
  */
 import { normalizeHex, shadeHex, DEFAULT_CARD_COLOR } from "./shopTheme";
 
-export type CouponImageShop = { name: string; phone: string; address: string; instagram: string };
+export type CouponImageShop = { name: string; phone: string; address: string; instagram: string; tagline?: string };
 export type CouponImageData = { code: string; percentage: number; minOrder: number; expiry: string | null; personal: boolean };
 
 const W = 2000;
 const H = 1000;
+
+const GOLD = "#C9A063";
+const GOLD_HI = "#F1DFAE";
+const GOLD_LO = "#8C6A2F";
+const IVORY = "#FBF6EC";
+const INK = "#2A1F1A";
 
 const fmtDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" });
@@ -51,19 +57,18 @@ export async function drawCouponCanvas(
   themeColor?: string,
 ): Promise<HTMLCanvasElement> {
   const brand = normalizeHex(themeColor || "") || DEFAULT_CARD_COLOR;
-  const hi = shadeHex(brand, 0.84);
-  const mid = shadeHex(brand, 0.45);
-  const deep = shadeHex(brand, -0.45);
-  const glow = shadeHex(brand, -0.7);
-  const ink = shadeHex(brand, -0.86);
+  const velvet = shadeHex(brand, -0.35);
+  const velvetDeep = shadeHex(brand, -0.62);
+  const night = shadeHex(brand, -0.86);
 
   const SERIF = cssFont("--font-display", "Georgia, 'Times New Roman', serif");
+  const SCRIPT = cssFont("--font-script-face", "'Great Vibes', 'Brush Script MT', cursive");
   const SANS = cssFont("--font-poppins", "Arial, Helvetica, sans-serif");
   const MONO = "'Courier New', Courier, monospace";
 
   if (typeof document !== "undefined" && document.fonts) {
     await Promise.all(
-      [`700 60px ${SERIF}`, `italic 400 40px ${SERIF}`, `600 30px ${SERIF}`, `600 24px ${SANS}`, `500 24px ${SANS}`].map((f) =>
+      [`700 60px ${SERIF}`, `italic 400 40px ${SERIF}`, `600 30px ${SERIF}`, `400 80px ${SCRIPT}`, `600 24px ${SANS}`, `500 24px ${SANS}`].map((f) =>
         document.fonts.load(f).catch(() => null),
       ),
     );
@@ -76,7 +81,7 @@ export async function drawCouponCanvas(
   const ctx = canvas.getContext("2d")!;
   ctx.textBaseline = "alphabetic";
 
-  // Text helpers
+  // ── helpers ──
   const spacedWidth = (t: string, sp: number) => ctx.measureText(t).width + sp * (t.length - 1);
   const spaced = (t: string, x: number, y: number, sp: number, align: "left" | "center" | "right" = "left") => {
     const w = spacedWidth(t, sp);
@@ -87,79 +92,135 @@ export async function drawCouponCanvas(
       cx += ctx.measureText(ch).width + sp;
     }
   };
-  const foil = (top: number, bottom: number) => {
+  const vgrad = (top: number, bottom: number, stops: string[]) => {
     const g = ctx.createLinearGradient(0, top, 0, bottom);
-    g.addColorStop(0, hi);
-    g.addColorStop(0.5, mid);
-    g.addColorStop(1, brand);
+    stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
     return g;
   };
+  const goldText = (top: number, bottom: number) => vgrad(top, bottom, [GOLD_HI, GOLD, GOLD_LO]);
   const fit = (t: string, maxW: number) => {
     if (ctx.measureText(t).width <= maxW) return t;
     let s = t;
     while (s.length > 1 && ctx.measureText(`${s}…`).width > maxW) s = s.slice(0, -1);
     return `${s.trimEnd()}…`;
   };
+  const diamond = (x: number, y: number, r: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fill();
+  };
+  const ornament = (cx: number, y: number, half: number) => {
+    const left = ctx.createLinearGradient(cx - half, 0, cx - 22, 0);
+    left.addColorStop(0, `${GOLD}00`);
+    left.addColorStop(1, GOLD);
+    const right = ctx.createLinearGradient(cx + half, 0, cx + 22, 0);
+    right.addColorStop(0, `${GOLD}00`);
+    right.addColorStop(1, GOLD);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = left;
+    ctx.beginPath();
+    ctx.moveTo(cx - half, y);
+    ctx.lineTo(cx - 22, y);
+    ctx.stroke();
+    ctx.strokeStyle = right;
+    ctx.beginPath();
+    ctx.moveTo(cx + 22, y);
+    ctx.lineTo(cx + half, y);
+    ctx.stroke();
+    diamond(cx - 13, y, 6, GOLD);
+    diamond(cx, y, 4, `${GOLD}AA`);
+    diamond(cx + 13, y, 6, GOLD);
+  };
 
-  // Page: dark with a soft glow of the theme colour
-  const bg = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * 0.75);
-  bg.addColorStop(0, glow);
-  bg.addColorStop(0.45, "#0B0809");
-  bg.addColorStop(1, "#050505");
-  ctx.fillStyle = bg;
+  // ── Page: deep velvet with a gold-dot damask and a soft glow ──
+  ctx.fillStyle = night;
   ctx.fillRect(0, 0, W, H);
-  const halo = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 700);
-  halo.addColorStop(0, `${brand}22`);
-  halo.addColorStop(1, `${brand}00`);
-  ctx.fillStyle = halo;
+  const glow = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * 0.7);
+  glow.addColorStop(0, `${brand}66`);
+  glow.addColorStop(1, `${brand}00`);
+  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `${GOLD}24`;
+  for (let y = 11; y < H; y += 22) for (let x = 11; x < W; x += 22) ctx.fillRect(x, y, 2, 2);
 
-  // Card with foil edge
-  const X = 40, Y = 40, CW = W - 80, CH = H - 80, R = 48;
+  // ── Card with gold foil edge ──
+  const X = 50, Y = 50, CW = W - 100, CH = H - 100, R = 56;
   ctx.save();
-  ctx.shadowColor = `${brand}66`;
-  ctx.shadowBlur = 80;
-  ctx.shadowOffsetY = 30;
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 90;
+  ctx.shadowOffsetY = 40;
   roundRect(ctx, X, Y, CW, CH, R);
-  ctx.fillStyle = "#0B0B0B";
+  ctx.fillStyle = IVORY;
   ctx.fill();
   ctx.restore();
 
-  // Fine diagonal sheen, clipped to the card
+  const stubW = 680;
+  const cut = X + stubW;
+
   ctx.save();
   roundRect(ctx, X, Y, CW, CH, R);
   ctx.clip();
-  ctx.strokeStyle = `${mid}0D`;
+
+  // Velvet stub
+  const vel = ctx.createRadialGradient(X + stubW * 0.3, Y + CH * 0.2, 0, X + stubW * 0.3, Y + CH * 0.2, CH * 1.05);
+  vel.addColorStop(0, brand);
+  vel.addColorStop(0.55, velvet);
+  vel.addColorStop(1, velvetDeep);
+  ctx.fillStyle = vel;
+  ctx.fillRect(X, Y, stubW, CH);
+  ctx.strokeStyle = "rgba(255,255,255,0.045)";
   ctx.lineWidth = 2;
-  for (let i = -H; i < W; i += 26) {
+  for (let i = -CH; i < stubW + CH; i += 16) {
     ctx.beginPath();
-    ctx.moveTo(i, Y);
-    ctx.lineTo(i + H, Y + H);
+    ctx.moveTo(X + i, Y + CH);
+    ctx.lineTo(X + i + CH, Y);
     ctx.stroke();
   }
+
+  // Ivory paper with a linen weave
+  ctx.fillStyle = IVORY;
+  ctx.fillRect(cut, Y, CW - stubW, CH);
+  ctx.fillStyle = "rgba(120,90,50,0.035)";
+  for (let y = Y; y < Y + CH; y += 8) ctx.fillRect(cut, y, CW - stubW, 2);
+  ctx.fillStyle = "rgba(120,90,50,0.03)";
+  for (let x = cut; x < X + CW; x += 8) ctx.fillRect(x, Y, 2, CH);
   ctx.restore();
 
+  // Foil edge
   const edge = ctx.createLinearGradient(X, Y, X + CW, Y + CH);
-  edge.addColorStop(0, hi);
-  edge.addColorStop(0.5, brand);
-  edge.addColorStop(1, deep);
+  edge.addColorStop(0, GOLD_HI);
+  edge.addColorStop(0.35, GOLD);
+  edge.addColorStop(0.7, GOLD_LO);
+  edge.addColorStop(1, GOLD_HI);
   roundRect(ctx, X, Y, CW, CH, R);
   ctx.strokeStyle = edge;
-  ctx.lineWidth = 5;
-  ctx.stroke();
-  roundRect(ctx, X + 16, Y + 16, CW - 32, CH - 32, R - 14);
-  ctx.strokeStyle = `${mid}55`;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 6;
   ctx.stroke();
 
-  // Corner flourishes
-  ctx.strokeStyle = mid;
+  // Stub frames: gold line + stitched line
+  roundRect(ctx, X + 26, Y + 26, stubW - 52, CH - 52, 38);
+  ctx.strokeStyle = `${GOLD}73`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([10, 8]);
+  roundRect(ctx, X + 40, Y + 40, stubW - 80, CH - 80, 30);
+  ctx.strokeStyle = `${GOLD}4D`;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Paper corners
+  ctx.strokeStyle = `${GOLD}CC`;
   ctx.lineWidth = 2.5;
-  const k = 46, o = 34;
+  const k = 46, o = 30;
   for (const [cx, cy, dx, dy] of [
-    [X + o, Y + o, 1, 1],
+    [cut + o, Y + o, 1, 1],
     [X + CW - o, Y + o, -1, 1],
-    [X + o, Y + CH - o, 1, -1],
+    [cut + o, Y + CH - o, 1, -1],
     [X + CW - o, Y + CH - o, -1, -1],
   ]) {
     ctx.beginPath();
@@ -169,224 +230,227 @@ export async function drawCouponCanvas(
     ctx.stroke();
   }
 
-  // ── Stub ──
-  const stubW = 680;
+  // ── Stub content ──
   const sx = X + stubW / 2;
-  ctx.fillStyle = mid;
   ctx.font = `600 22px ${SANS}`;
-  spaced("PRIVILEGE CARD", sx, 150, 11, "center");
+  ctx.fillStyle = goldText(130, 152);
+  spaced("PRIVILEGE CARD", sx, 150, 12, "center");
 
-  const lr = 118, ly = 320;
+  const ly = 315, lr = 116;
+  const ring = ctx.createLinearGradient(sx - lr, ly - lr, sx + lr, ly + lr);
+  ring.addColorStop(0, GOLD_HI);
+  ring.addColorStop(0.5, GOLD_LO);
+  ring.addColorStop(1, GOLD_HI);
   ctx.beginPath();
-  ctx.arc(sx, ly, lr + 18, 0, Math.PI * 2);
-  ctx.strokeStyle = `${mid}66`;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  ctx.arc(sx, ly, lr + 16, 0, Math.PI * 2);
+  ctx.fillStyle = ring;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(sx, ly, lr + 7, 0, Math.PI * 2);
+  ctx.fillStyle = velvetDeep;
+  ctx.fill();
   ctx.beginPath();
   ctx.arc(sx, ly, lr, 0, Math.PI * 2);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
-  ctx.strokeStyle = mid;
-  ctx.lineWidth = 3;
-  ctx.stroke();
   if (logo) {
-    const s = lr * 2 - 26;
+    const s = lr * 2 - 24;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(sx, ly, lr - 6, 0, Math.PI * 2);
+    ctx.arc(sx, ly, lr - 4, 0, Math.PI * 2);
     ctx.clip();
     ctx.drawImage(logo, sx - s / 2, ly - s / 2, s, s);
     ctx.restore();
   }
 
-  // Shop name in foil (wraps to two lines if long)
-  ctx.font = `700 60px ${SERIF}`;
-  const words = shop.name.split(/\s+/);
-  const lines: string[] = [];
-  let line = "";
-  for (const w of words) {
-    const t = line ? `${line} ${w}` : w;
-    if (ctx.measureText(t).width > stubW - 120 && line) {
-      lines.push(line);
-      line = w;
-    } else line = t;
+  // Shop name in script
+  let nameSize = 104;
+  ctx.font = `400 ${nameSize}px ${SCRIPT}`;
+  while (ctx.measureText(shop.name).width > stubW - 110 && nameSize > 60) {
+    nameSize -= 4;
+    ctx.font = `400 ${nameSize}px ${SCRIPT}`;
   }
-  if (line) lines.push(line);
-  const nameLines = lines.slice(0, 2);
-  const nameSize = nameLines.length > 1 ? 50 : 60;
-  ctx.font = `700 ${nameSize}px ${SERIF}`;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.35)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = IVORY;
   ctx.textAlign = "center";
-  let ny = 545;
-  for (const l of nameLines) {
-    ctx.fillStyle = foil(ny - nameSize, ny + 8);
-    ctx.fillText(fit(l, stubW - 100), sx, ny);
-    ny += nameSize + 8;
-  }
+  ctx.fillText(fit(shop.name, stubW - 100), sx, 560);
+  ctx.restore();
 
-  // Ornament
-  const oy = ny + 20;
-  const lineGrad = (x1: number, x2: number) => {
-    const g = ctx.createLinearGradient(x1, 0, x2, 0);
-    g.addColorStop(0, `${brand}00`);
-    g.addColorStop(1, `${brand}B3`);
-    return g;
-  };
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = lineGrad(sx - 150, sx - 16);
-  ctx.beginPath();
-  ctx.moveTo(sx - 150, oy);
-  ctx.lineTo(sx - 16, oy);
-  ctx.stroke();
-  ctx.strokeStyle = lineGrad(sx + 150, sx + 16);
-  ctx.beginPath();
-  ctx.moveTo(sx + 16, oy);
-  ctx.lineTo(sx + 150, oy);
-  ctx.stroke();
-  ctx.fillStyle = brand;
-  ctx.beginPath();
-  ctx.moveTo(sx, oy - 8);
-  ctx.lineTo(sx + 8, oy);
-  ctx.lineTo(sx, oy + 8);
-  ctx.lineTo(sx - 8, oy);
-  ctx.closePath();
+  let ty = 560;
+  if (shop.tagline) {
+    ctx.font = `600 18px ${SANS}`;
+    ctx.fillStyle = goldText(595, 615);
+    const tag = shop.tagline.toUpperCase();
+    let sp = 7;
+    while (spacedWidth(tag, sp) > stubW - 130 && sp > 1) sp -= 1;
+    spaced(fit(tag, stubW - 130), sx, 612, sp, "center");
+    ty = 612;
+  }
+  ornament(sx, ty + 44, 150);
+
+  // Measuring tape
+  const tw = 500, th = 46, tx = sx - tw / 2, tyy = ty + 100;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.5)";
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 8;
+  roundRect(ctx, tx, tyy, tw, th, 4);
+  ctx.fillStyle = vgrad(tyy, tyy + th, ["#F3E2B3", "#D2B074"]);
   ctx.fill();
-
-  // Reserved for …
+  ctx.restore();
+  ctx.strokeStyle = "#5B4321";
+  ctx.fillStyle = "#5B4321";
+  ctx.font = `400 14px Georgia, serif`;
   ctx.textAlign = "center";
-  if (customerName) {
-    ctx.font = `italic 400 34px ${SERIF}`;
-    const lead = "Reserved for ";
-    ctx.font = `600 36px ${SERIF}`;
-    const nameW = ctx.measureText(customerName).width;
-    ctx.font = `italic 400 34px ${SERIF}`;
-    const leadW = ctx.measureText(lead).width;
-    const total = Math.min(leadW + nameW, stubW - 100);
-    let rx = sx - total / 2;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#EFE1E6";
-    ctx.fillText(lead, rx, oy + 70);
-    rx += leadW;
-    ctx.font = `600 36px ${SERIF}`;
-    ctx.fillStyle = hi;
-    ctx.fillText(fit(customerName, stubW - 100 - leadW), rx, oy + 70);
-  } else {
-    ctx.font = `italic 400 34px ${SERIF}`;
-    ctx.fillStyle = "#EFE1E6";
-    ctx.fillText("With our compliments", sx, oy + 70);
+  for (let i = 0; i <= 40; i++) {
+    const x = tx + (tw / 40) * i;
+    ctx.lineWidth = i % 5 === 0 ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, tyy);
+    ctx.lineTo(x, tyy + (i % 5 === 0 ? 22 : 11));
+    ctx.stroke();
+    if (i % 5 === 0 && i > 0 && i < 40) ctx.fillText(String(i / 5), x, tyy + 40);
   }
 
-  // Perforation with notches
-  const cut = X + stubW;
-  ctx.setLineDash([12, 12]);
-  ctx.strokeStyle = `${mid}80`;
-  ctx.lineWidth = 2.5;
+  // ── Stitch line with scissors ──
+  ctx.setLineDash([14, 10]);
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(cut, Y + 60);
-  ctx.lineTo(cut, Y + CH - 60);
+  ctx.moveTo(cut, Y + 130);
+  ctx.lineTo(cut, Y + CH - 30);
   ctx.stroke();
   ctx.setLineDash([]);
-  for (const ny2 of [Y, Y + CH]) {
-    ctx.beginPath();
-    ctx.arc(cut, ny2, 34, 0, Math.PI * 2);
-    ctx.fillStyle = "#0A0708";
-    ctx.fill();
-    ctx.strokeStyle = `${mid}99`;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-  }
+  const scy = Y + 80;
+  ctx.beginPath();
+  ctx.arc(cut, scy, 30, 0, Math.PI * 2);
+  ctx.fillStyle = IVORY;
+  ctx.fill();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // scissors, blades pointing down the stitch line
+  ctx.strokeStyle = GOLD_LO;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(cut - 9, scy - 6);
+  ctx.lineTo(cut + 7, scy + 18);
+  ctx.moveTo(cut + 9, scy - 6);
+  ctx.lineTo(cut - 7, scy + 18);
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cut - 11, scy - 12, 6.5, 0, Math.PI * 2);
+  ctx.moveTo(cut + 17.5, scy - 12);
+  ctx.arc(cut + 11, scy - 12, 6.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineCap = "butt";
 
-  // ── Offer ──
+  // ── Offer on ivory ──
   const x0 = cut + 90;
   const xr = X + CW - 90;
   const cw = xr - x0;
-  ctx.textAlign = "left";
-  ctx.fillStyle = mid;
-  ctx.font = `600 22px ${SANS}`;
+
+  ctx.font = `700 22px ${SANS}`;
+  ctx.fillStyle = brand;
   spaced(c.personal ? "A PERSONAL PRIVILEGE" : "AN EXCLUSIVE PRIVILEGE", x0, 150, 11);
+  if (customerName) {
+    ctx.font = `400 58px ${SCRIPT}`;
+    ctx.fillStyle = velvet;
+    ctx.textAlign = "right";
+    ctx.fillText(fit(`Tailored for ${customerName}`, cw * 0.55), xr, 158);
+    ctx.textAlign = "left";
+  }
 
   const pct = `${c.percentage}%`;
-  ctx.font = `700 230px ${SERIF}`;
-  ctx.fillStyle = foil(180, 380);
-  ctx.fillText(pct, x0 - 6, 372);
+  ctx.font = `700 240px ${SERIF}`;
+  ctx.fillStyle = vgrad(190, 385, [brand, velvet, velvetDeep]);
+  ctx.textAlign = "left";
+  ctx.fillText(pct, x0 - 6, 380);
   const pw = ctx.measureText(pct).width;
   ctx.font = `600 66px ${SERIF}`;
-  ctx.fillStyle = "#F5ECEF";
-  spaced("OFF", x0 + pw + 22, 360, 22);
+  ctx.fillStyle = INK;
+  spaced("OFF", x0 + pw + 24, 366, 20);
 
   ctx.font = `italic 400 38px ${SERIF}`;
-  ctx.fillStyle = "#B8ABB0";
-  ctx.fillText(c.minOrder > 0 ? `on your purchase of RM ${rm(c.minOrder)} and above` : "on your next purchase with us", x0, 440);
+  ctx.fillStyle = "rgba(42,31,26,0.72)";
+  ctx.fillText(c.minOrder > 0 ? `on your purchase of RM ${rm(c.minOrder)} and above` : "on your next outfit with us", x0, 446);
 
-  // Code box
-  const by = 488, bh = 150;
-  const boxBg = ctx.createLinearGradient(x0, 0, xr, 0);
-  boxBg.addColorStop(0, ink);
-  boxBg.addColorStop(0.5, "#0D0A0B");
-  boxBg.addColorStop(1, ink);
-  roundRect(ctx, x0, by, cw, bh, 26);
-  ctx.fillStyle = boxBg;
+  // Code: a stitched label
+  const by = 492, bh = 150;
+  roundRect(ctx, x0, by, cw, bh, 24);
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.fill();
-  ctx.strokeStyle = `${mid}8C`;
+  ctx.strokeStyle = `${GOLD}B3`;
   ctx.lineWidth = 2.5;
   ctx.stroke();
-  ctx.fillStyle = mid;
-  ctx.font = `600 20px ${SANS}`;
-  spaced("PRIVILEGE CODE", x0 + 40, by + 50, 8);
-  ctx.font = `700 70px ${MONO}`;
-  ctx.fillStyle = hi;
-  spaced(c.code, x0 + 40, by + 120, 14);
-
-  // Details row
-  const dy = 672, dh = 116;
-  roundRect(ctx, x0, dy, cw, dh, 22);
-  ctx.strokeStyle = `${mid}33`;
+  ctx.setLineDash([10, 8]);
+  roundRect(ctx, x0 + 11, by + 11, cw - 22, bh - 22, 16);
+  ctx.strokeStyle = `${brand}73`;
   ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = `700 20px ${SANS}`;
+  ctx.fillStyle = GOLD_LO;
+  spaced("PRIVILEGE CODE", x0 + 44, by + 54, 8);
+  ctx.font = `700 70px ${MONO}`;
+  ctx.fillStyle = velvetDeep;
+  spaced(c.code, x0 + 44, by + 122, 14);
+
+  // Details
+  const dy = 678, dh = 112;
+  ctx.strokeStyle = `${GOLD}66`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x0, dy);
+  ctx.lineTo(xr, dy);
+  ctx.moveTo(x0, dy + dh);
+  ctx.lineTo(xr, dy + dh);
   ctx.stroke();
   const details = [
     ["VALID TILL", c.expiry ? fmtDate(c.expiry) : "No expiry"],
     ["MINIMUM BILL", c.minOrder > 0 ? `RM ${rm(c.minOrder)}` : "None"],
-    ["REDEEM AT", "Billing counter"],
+    ["REDEEM AT", "Our boutique"],
   ];
   const colW = cw / 3;
   details.forEach(([k2, v], i) => {
     const cx = x0 + colW * i + colW / 2;
     if (i > 0) {
-      ctx.strokeStyle = `${mid}33`;
+      ctx.strokeStyle = `${GOLD}66`;
       ctx.beginPath();
-      ctx.moveTo(x0 + colW * i, dy + 20);
-      ctx.lineTo(x0 + colW * i, dy + dh - 20);
+      ctx.moveTo(x0 + colW * i, dy + 22);
+      ctx.lineTo(x0 + colW * i, dy + dh - 22);
       ctx.stroke();
     }
-    ctx.fillStyle = mid;
-    ctx.font = `600 18px ${SANS}`;
-    spaced(k2, cx, dy + 46, 7, "center");
-    ctx.fillStyle = "#F5ECEF";
-    ctx.font = `600 30px ${SANS}`;
+    ctx.fillStyle = GOLD_LO;
+    ctx.font = `700 18px ${SANS}`;
+    spaced(k2, cx, dy + 44, 7, "center");
+    ctx.fillStyle = INK;
+    ctx.font = `600 32px ${SERIF}`;
     ctx.textAlign = "center";
-    ctx.fillText(fit(v, colW - 30), cx, dy + 90);
+    ctx.fillText(fit(v, colW - 30), cx, dy + 88);
     ctx.textAlign = "left";
   });
 
-  // Terms
+  // Terms + contact
   ctx.font = `400 24px ${SANS}`;
-  ctx.fillStyle = "#908289";
+  ctx.fillStyle = "rgba(42,31,26,0.6)";
   ctx.fillText(
-    fit(`Present this code at the billing counter. ${c.personal ? "Valid only for the mobile number it was sent to." : "Cannot be combined with other offers."}`, cw),
+    fit(`Present this code at our billing counter. ${c.personal ? "Valid only for the mobile number it was sent to." : "Cannot be combined with other offers."}`, cw),
     x0,
-    832,
+    842,
   );
-
-  // Contact
-  ctx.strokeStyle = `${mid}26`;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x0, 856);
-  ctx.lineTo(xr, 856);
-  ctx.stroke();
+  ornament(x0 + cw / 2, 868, cw / 2 - 20);
   ctx.font = `400 22px ${SANS}`;
-  ctx.fillStyle = "#A99BA2";
+  ctx.fillStyle = "rgba(42,31,26,0.66)";
   const contact = [shop.phone && `Ph ${shop.phone}`, shop.instagram && `@${shop.instagram}`, shop.address].filter(Boolean).join("   ·   ");
-  ctx.fillText(fit(contact, cw), x0, 898);
+  ctx.textAlign = "center";
+  ctx.fillText(fit(contact, cw), x0 + cw / 2, 908);
+  ctx.textAlign = "left";
 
   return canvas;
 }

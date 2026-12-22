@@ -1214,6 +1214,39 @@ export default function POSBilling() {
     }
   };
 
+  // Catalog popover: tick several products, then add them to the bill in one go.
+  const [catalogPicks, setCatalogPicks] = useState<string[]>([]);
+  const toggleCatalogPick = (id: string) =>
+    setCatalogPicks((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  // One bill line per ticked product. Empty rows are filled first (starting with the row the
+  // catalog was opened from); a product already on the bill just gets one more quantity.
+  const addCatalogPicks = (rowId: string) => {
+    const picked = catalogPicks
+      .map((id) => billingCatalog.find((c) => c.id === id))
+      .filter((c): c is CatalogItem => !!c);
+    setItems((prev) => {
+      let next = [...prev];
+      const isEmpty = (i: OrderItem) => !i.name.trim() && !Number(i.price);
+      for (const c of picked) {
+        const productId = c.productId || c.id;
+        const existing = next.findIndex((i) => i.name === c.name && (i.product_id || "") === productId);
+        if (existing >= 0) {
+          next = next.map((i, idx) => (idx === existing ? { ...i, qty: (Number(i.qty) || 0) + 1 } : i));
+          continue;
+        }
+        const line = { name: c.name, desc: c.desc || "", price: c.price ?? 0, qty: 1, product_id: productId };
+        const own = next.findIndex((i) => i.id === rowId && isEmpty(i));
+        const slot = own >= 0 ? own : next.findIndex(isEmpty);
+        if (slot >= 0) next = next.map((i, idx) => (idx === slot ? { ...i, ...line } : i));
+        else next.push({ id: Math.random().toString(), ...line });
+      }
+      return next;
+    });
+    setCatalogPicks([]);
+    setActiveCatalogRowId(null);
+  };
+
   const updateItem = (id: string, field: keyof OrderItem, value: any) => {
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
@@ -5333,6 +5366,7 @@ export default function POSBilling() {
                                       : item.id,
                                   );
                                   setCatalogSearch("");
+                                  setCatalogPicks([]);
                                 }}
                                 className="flex items-center justify-center gap-1.5 border border-[#C9A063]/30 bg-brand/5 text-[#111111] hover:bg-brand/10 px-3 py-2 rounded-lg text-[10px] font-bold transition-colors uppercase tracking-wider shrink-0 cursor-pointer w-full sm:w-auto"
                               >
@@ -5400,36 +5434,17 @@ export default function POSBilling() {
                                               className="w-full flex items-center border-b border-transparent last:border-0 hover:bg-[#FFFFFF] transition-colors"
                                             >
                                               <button
-                                                className="flex-1 text-left px-4 py-2.5 flex flex-col cursor-pointer"
-                                                onClick={() => {
-                                                  updateItem(
-                                                    item.id,
-                                                    "name",
-                                                    catItem.name,
-                                                  );
-                                                  updateItem(
-                                                    item.id,
-                                                    "desc",
-                                                    catItem.desc || "",
-                                                  );
-                                                  updateItem(
-                                                    item.id,
-                                                    "product_id",
-                                                    catItem.productId ||
-                                                      catItem.id,
-                                                  );
-                                                  if (
-                                                    catItem.price !== undefined
-                                                  ) {
-                                                    updateItem(
-                                                      item.id,
-                                                      "price",
-                                                      catItem.price,
-                                                    );
-                                                  }
-                                                  setActiveCatalogRowId(null);
-                                                }}
+                                                type="button"
+                                                role="checkbox"
+                                                aria-checked={catalogPicks.includes(catItem.id)}
+                                                className={`relative flex-1 text-left pl-11 pr-4 py-2.5 flex flex-col cursor-pointer ${catalogPicks.includes(catItem.id) ? "bg-brand/10" : "hover:bg-black/[0.03]"}`}
+                                                onClick={() => toggleCatalogPick(catItem.id)}
                                               >
+                                                <span
+                                                  className={`absolute left-4 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center rounded border text-[11px] font-black leading-none ${catalogPicks.includes(catItem.id) ? "border-brand bg-brand text-white" : "border-black/30 bg-white text-transparent"}`}
+                                                >
+                                                  ✓
+                                                </span>
                                                 <div className="flex justify-between items-center w-full">
                                                   <span className="text-xs font-bold text-[#000000]">
                                                     {catItem.name}
@@ -5489,7 +5504,7 @@ export default function POSBilling() {
                                       ) : (
                                         <div className="px-4 py-4 text-center">
                                           <div className="text-xs text-[#000000] font-semibold mb-2">
-                                            No items match "{catalogSearch}"
+                                            {catalogSearch.trim() ? `No items match "${catalogSearch.trim()}"` : "No catalog items yet"}
                                           </div>
                                           <button
                                             onClick={() => {
@@ -5505,6 +5520,27 @@ export default function POSBilling() {
                                         </div>
                                       );
                                     })()}
+                                  </div>
+                                  <div className="flex items-center gap-2 border-t border-black/10 bg-white p-2">
+                                    {catalogPicks.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setCatalogPicks([])}
+                                        className="px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider text-black/60 hover:text-black cursor-pointer"
+                                      >
+                                        Clear
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={catalogPicks.length === 0}
+                                      onClick={() => addCatalogPicks(item.id)}
+                                      className="flex-1 rounded-md bg-brand py-2 text-[10px] font-black uppercase tracking-wider text-white disabled:cursor-not-allowed disabled:bg-gray-300 cursor-pointer"
+                                    >
+                                      {catalogPicks.length === 0
+                                        ? "Tick products to add"
+                                        : `Add ${catalogPicks.length} product${catalogPicks.length === 1 ? "" : "s"}`}
+                                    </button>
                                   </div>
                                 </div>
                               )}
@@ -5897,11 +5933,11 @@ export default function POSBilling() {
                       </div>
 
                       {/* Financial Option — payment method */}
-                      <div className="pt-2 space-y-1.5">
-                        <span className="block text-[9px] font-bold text-[#000000] uppercase tracking-wider">
-                          Financial Option
-                        </span>
+                      <div className="pt-1 flex items-center justify-between gap-3">
+                        <span className="text-xs font-semibold text-[#000000]">Payment</span>
                         <PaymentMethodSelect
+                          size="sm"
+                          widthClass="w-48"
                           value={paymentMode}
                           options={POS_PAYMENT_MODES}
                           onChange={(mode) => {
@@ -6175,8 +6211,10 @@ export default function POSBilling() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider mb-1.5">Deposit Payment Mode</label>
-                  <PaymentMethodSelect size="sm" value={advDepositPaymentMode} options={ADV_PAYMENT_MODES} onChange={setAdvDepositPaymentMode} ariaLabel="Deposit payment mode" />
+                  <div className="flex items-center justify-between gap-3">
+                  <label className="text-[10px] font-bold text-[#000000] uppercase tracking-wider">Deposit paid by</label>
+                  <PaymentMethodSelect size="sm" widthClass="w-48" value={advDepositPaymentMode} options={ADV_PAYMENT_MODES} onChange={setAdvDepositPaymentMode} ariaLabel="Deposit payment mode" />
+                  </div>
                   {advDepositPaymentMode === "SPLIT" && (
                     <div className="mt-2 space-y-1.5">
                       <SplitMethodPicker value={advSplitMethods} onChange={setAdvSplitMethods} />
@@ -6323,10 +6361,10 @@ export default function POSBilling() {
 
                       {/* PAYMENT METHOD */}
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-800 tracking-wide uppercase mb-1.5">
-                          PAYMENT METHOD
-                        </label>
-                        <PaymentMethodSelect value={receivePaymentMode} options={ADV_PAYMENT_MODES} onChange={setReceivePaymentMode} />
+                        <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5">
+                          <label className="text-[11px] font-bold text-slate-800 tracking-wide uppercase">Payment method</label>
+                          <PaymentMethodSelect size="sm" widthClass="w-48" value={receivePaymentMode} options={ADV_PAYMENT_MODES} onChange={setReceivePaymentMode} />
+                        </div>
                         {receivePaymentMode === "SPLIT" && (
                           <div className="mt-2 space-y-1.5">
                             <SplitMethodPicker value={recvSplitMethods} onChange={setRecvSplitMethods} />
@@ -8721,7 +8759,7 @@ export default function POSBilling() {
                     <label className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
                       Paid via
                     </label>
-                    <PaymentMethodSelect size="sm" value={expPaymentMode} options={EXPENSE_PAYMENT_MODES as readonly string[]} onChange={setExpPaymentMode} ariaLabel="Paid via" />
+                    <PaymentMethodSelect size="sm" widthClass="w-full" value={expPaymentMode} options={EXPENSE_PAYMENT_MODES as readonly string[]} onChange={setExpPaymentMode} ariaLabel="Paid via" />
                   </div>
                   <div>
                     <label className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
@@ -9079,7 +9117,7 @@ export default function POSBilling() {
                       <label className="block text-[9px] font-black uppercase tracking-wider text-black mb-1.5">
                         Paid via
                       </label>
-                      <PaymentMethodSelect size="sm" value={editPaymentMode} options={EXPENSE_PAYMENT_MODES as readonly string[]} onChange={setEditPaymentMode} ariaLabel="Paid via" />
+                      <PaymentMethodSelect size="sm" widthClass="w-full" value={editPaymentMode} options={EXPENSE_PAYMENT_MODES as readonly string[]} onChange={setEditPaymentMode} ariaLabel="Paid via" />
                     </div>
 
                     <div>
@@ -9706,14 +9744,6 @@ export default function POSBilling() {
                     </div>
                     <div className="text-sm font-semibold text-[#000000]">
                       {selectedOrder.customerPhone || "N/A"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] font-bold text-[#000000] uppercase tracking-wider mb-1">
-                      Address
-                    </div>
-                    <div className="text-sm font-semibold text-[#000000]">
-                      {selectedOrder.customerAddress || "N/A"}
                     </div>
                   </div>
                   <div>

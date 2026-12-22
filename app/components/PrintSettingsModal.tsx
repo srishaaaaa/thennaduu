@@ -156,9 +156,7 @@ export default function PrintSettingsModal({
 
   const dynamicPageCss = activePrintJob
     ? activePrintJob.paper === "thermal"
-      ? activePrintJob.size === "58"
-        ? `@page { size: 58mm auto; margin: 0; }`
-        : `@page { size: 80mm auto; margin: 0; }`
+      ? "" // the receipt sets its own page: roll width × its measured length (no blank tail)
       : activePrintJob.size === "a5"
       ? `@page { size: A5 portrait; margin: 10mm; }`
       : `@page { size: A4 portrait; margin: 10mm; }`

@@ -128,10 +128,12 @@ export default function SettlePaymentModal({ open, title, balance, order, busy, 
 
         {/* Collect payment */}
         <div className="rounded-xl p-4 sm:p-5 border border-[#C9A063]/30 bg-brand/5 space-y-3">
-          <div className="text-[10px] font-extrabold text-gray-500 uppercase tracking-widest">
-            How is the customer paying {money(balance)}?
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-[10px] font-extrabold text-gray-500 uppercase tracking-widest">
+              Paying {money(balance)} by
+            </div>
+            <PaymentMethodSelect size="sm" widthClass="w-48" value={mode} options={[...METHOD_CODES, "SPLIT"] as SettleMode[]} onChange={setMode} />
           </div>
-          <PaymentMethodSelect value={mode} options={[...METHOD_CODES, "SPLIT"] as SettleMode[]} onChange={setMode} />
 
           {mode === "SPLIT" && (
             <div className="space-y-2">

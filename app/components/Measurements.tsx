@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Ruler, Search, Trash2, ChevronDown, Loader2, Phone, Calendar, Download, Settings2, RefreshCw, Printer, X, ExternalLink, Eye } from "lucide-react";
+import { Ruler, Search, Trash2, ChevronDown, Loader2, Phone, Calendar, Download, Settings2, RefreshCw, Printer, X, ExternalLink } from "lucide-react";
 import OptionsManager from "./MeasurementOptionsManager";
 import NeckTypeIcon from "./NeckTypeIcon";
 import { fetchMeasurements, removeMeasurement, updateMeasurementStatus } from "@/app/pos/actions";
@@ -404,12 +404,26 @@ export default function Measurements({
     f.srcdoc = d.html;
     f.onload = () => {
       setTimeout(() => {
+        const doc = f.contentDocument;
+        // Thermal slip: size the page to the slip's length so no blank roll is fed.
+        if (doc && /size:\s*\d+mm auto/.test(d.html)) {
+          const mm = Math.ceil((doc.documentElement.scrollHeight * 25.4) / 96) + 6;
+          const st = doc.createElement("style");
+          st.textContent = d.html.match(/size:\s*(\d+)mm auto/) ? `@page { size: ${d.html.match(/size:\s*(\d+)mm auto/)![1]}mm ${mm}mm; margin: 0; }` : "";
+          doc.head.appendChild(st);
+        }
         f.contentWindow?.focus();
         f.contentWindow?.print();
         setTimeout(() => f.remove(), 60_000);
       }, 300);
     };
     document.body.appendChild(f);
+  };
+
+  // Print button on a bill: straight to a thermal slip (58 mm if that roll is saved in print settings, else 80 mm)
+  const printThermal = (list: MeasurementOrder[]) => {
+    const stored = getStoredPrintPrefs();
+    printNow(list, { paper: "thermal", size: stored.paper === "thermal" && stored.size === "58" ? "58" : "80" });
   };
 
   // Print from inside the preview: ask for printer type / paper size first
@@ -492,7 +506,7 @@ export default function Measurements({
       <PrintOptionsDialog open={Boolean(printDialog)} onClose={() => setPrintDialog(null)} onConfirm={confirmPrint} />
 
       {/* Header: title, period, date range, actions */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div>
           <h2 className="text-3xl font-black text-[#000000] tracking-tight flex items-center gap-2">
             <Ruler className="w-6 h-6 text-brand" /> Measurements
@@ -517,19 +531,21 @@ export default function Measurements({
               );
             })}
           </div>
-          <div className="flex items-center gap-2 bg-white border border-black/10 rounded-full px-4 py-1.5 shadow-sm text-[9px] font-black uppercase tracking-wider">
-            From:
-            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="text-xs font-bold normal-case bg-transparent focus:outline-none" />
-            To:
-            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="text-xs font-bold normal-case bg-transparent focus:outline-none" />
+          <div className="flex items-center gap-2 flex-nowrap">
+            <div className="flex items-center gap-2 bg-white border border-black/10 rounded-full px-4 py-1.5 shadow-sm text-[9px] font-black uppercase tracking-wider">
+              From:
+              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="text-xs font-bold normal-case bg-transparent focus:outline-none" />
+              To:
+              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="text-xs font-bold normal-case bg-transparent focus:outline-none" />
+            </div>
+            <button
+              onClick={exportExcel}
+              disabled={visible.length === 0}
+              className="text-xs font-black uppercase tracking-wider border-2 border-brand text-brand bg-white hover:bg-brand/5 disabled:opacity-40 px-4 py-2 rounded-full flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4" /> Export Excel
+            </button>
           </div>
-          <button
-            onClick={exportExcel}
-            disabled={visible.length === 0}
-            className="text-xs font-black uppercase tracking-wider border-2 border-brand text-brand bg-white hover:bg-brand/5 disabled:opacity-40 px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer"
-          >
-            <Download className="w-4 h-4" /> Export Excel
-          </button>
         </div>
       </div>
 
@@ -662,15 +678,7 @@ export default function Measurements({
                     ))}
                   </select>
                   <button
-                    onClick={() => openPreview([r])}
-                    className="p-2.5 rounded-lg bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors cursor-pointer"
-                    title="Preview"
-                    aria-label="Preview"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setPrintDialog({ list: [r], fromPreview: false })}
+                    onClick={() => printThermal([r])}
                     className="p-2.5 rounded-lg bg-brand-soft text-brand hover:bg-brand/15 transition-colors cursor-pointer"
                     title="Print"
                     aria-label="Print"
